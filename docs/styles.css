@@ -1,5 +1,5 @@
-/* Hallmark · genre: playful · Cozy Café & Teddy Study Vault
- * critique: Pinterest studygram café desk; oat-milk dot-grid notebook, hanging coffee-bean charms, reading teddy mascot, blush (#ffa5ab), berry rose (#da627d), and espresso plum (#450920)
+/* Hallmark · genre: playful · Miffy Storybook Study Vault
+ * critique: authentic Dick Bruna Miffy primary palette (#ec6626 orange, #d13b19 red, #ecda41 yellow, #193a73 blue, #227345 green, #1e1d1b ink) on warm Dutch picture-book cream paper
  */
 
 :root {
@@ -7,45 +7,37 @@
   --font-sans: "Nunito", "Quicksand", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --theme-blush: #ffa5ab;
-  --theme-rose: #da627d;
-  --theme-plum: #450920;
+  --miffy-orange: #ec6626;
+  --miffy-red: #d13b19;
+  --miffy-red-hover: #b53012;
+  --miffy-yellow: #ecda41;
+  --miffy-blue: #193a73;
+  --miffy-green: #227345;
+  --miffy-brown: #8c4a27;
+  --miffy-ink: #1e1d1b;
 
-  --bg-desk: #fdf6f4;
-  --bg-dot: #efd4d8;
-  --bg-surface: #fffaf9;
-  --bg-cream: #faecee;
-  --bg-latte: #f6e2e5;
-  --bg-highlight: #ffe6e9;
-  --bg-danger-soft: #fde2e7;
-  --bg-figure-stage: #2a0917;
-  --bg-backdrop: rgba(69, 9, 32, 0.32);
+  --bg-desk: #faf6ed;
+  --bg-dot: #dfd7c5;
+  --bg-surface: #fffdf8;
+  --bg-cream: #f3ede0;
+  --bg-yellow-soft: #fcf4cb;
+  --bg-blue-soft: #e8eef7;
+  --bg-orange-soft: #fde9df;
+  --bg-danger-soft: #fce4df;
+  --bg-backdrop: rgba(25, 58, 115, 0.34);
 
-  --cat-experiment-bg: #ffa5ab;
-  --cat-experiment-ink: #450920;
-  --cat-material-bg: #fce0e5;
-  --cat-material-ink: #450920;
-  --cat-literature-bg: #450920;
-  --cat-literature-ink: #fff3f4;
-  --cat-fun-bg: #ffd6de;
-  --cat-fun-ink: #450920;
+  --ink-primary: #1e1d1b;
+  --ink-secondary: #45423c;
+  --ink-muted: #6b665c;
+  --ink-on-dark: #fffdf8;
+  --ink-danger: #b52b14;
 
-  --ink-primary: #450920;
-  --ink-secondary: #752844;
-  --ink-muted: #944e67;
-  --ink-on-accent: #fff6f7;
-  --ink-danger: #a11834;
+  --border-ink: #1e1d1b;
+  --border-subtle: #ded7c6;
+  --border-strong: #bfb6a2;
 
-  --accent-primary: #450920;
-  --accent-primary-hover: #631231;
-  --accent-focus: #da627d;
-
-  --border-subtle: #eed5da;
-  --border-strong: #e2b5c0;
-
-  --shadow-card: 0 10px 26px -12px rgba(69, 9, 32, 0.12);
-  --shadow-float: 0 18px 42px -12px rgba(69, 9, 32, 0.2);
-  --shadow-menu: 0 14px 30px -8px rgba(69, 9, 32, 0.16);
+  --shadow-float: 0 20px 46px -12px rgba(30, 29, 27, 0.24);
+  --shadow-menu: 0 14px 30px -8px rgba(30, 29, 27, 0.18);
 
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -72,16 +64,16 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--theme-rose);
+  caret-color: var(--miffy-orange);
 }
 
 ::selection {
-  background-color: var(--theme-blush);
-  color: var(--theme-plum);
+  background-color: var(--miffy-yellow);
+  color: var(--miffy-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-focus);
+  outline: 2.5px solid var(--miffy-blue);
   outline-offset: 2px;
 }
 
@@ -110,12 +102,12 @@ textarea {
   border: 0;
 }
 
-/* Hanging Coffee Beans & Latte Charms on the Left */
+/* Left Hanging Miffy Coffee & Tulip Charms */
 .hanging-coffee-decor {
   position: fixed;
   top: -4px;
   left: 1.15rem;
-  width: 104px;
+  width: 106px;
   z-index: 20;
   pointer-events: none;
   transform-origin: top center;
@@ -137,7 +129,7 @@ textarea {
   }
 }
 
-/* Centered Cozy Desk Container */
+/* Centered Picture-Book Desk Container */
 .app-shell {
   position: relative;
   z-index: 1;
@@ -149,7 +141,7 @@ textarea {
   flex-direction: column;
 }
 
-/* Cozy Café Teddy Header Banner */
+/* Miffy Storybook Header Card */
 .cafe-header {
   display: flex;
   align-items: center;
@@ -158,21 +150,21 @@ textarea {
   padding: 0.85rem 1.35rem;
   margin-bottom: 1.15rem;
   background-color: var(--bg-surface);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
   flex-wrap: wrap;
 }
 
-.teddy-welcome {
+.miffy-welcome {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.95rem;
   min-width: 0;
 }
 
-.teddy-avatar-btn {
-  width: 6.25rem;
-  height: 5.5rem;
+.miffy-avatar-btn {
+  width: 6.1rem;
+  height: 5.6rem;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -185,11 +177,11 @@ textarea {
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.teddy-avatar-btn:hover {
+.miffy-avatar-btn:hover {
   transform: scale(1.08) rotate(-3deg);
 }
 
-.teddy-avatar-btn img {
+.miffy-avatar-btn img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -198,23 +190,25 @@ textarea {
 .brand-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 1.45rem;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
+  color: var(--miffy-blue);
 }
 
-.teddy-bubble {
-  margin: 0.22rem 0 0;
+.miffy-bubble {
+  margin: 0.25rem 0 0;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.18rem 0.65rem;
+  padding: 0.2rem 0.75rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-cream);
-  color: var(--ink-secondary);
+  background-color: var(--bg-yellow-soft);
+  border: 1.5px solid var(--border-ink);
+  color: var(--ink-primary);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .header-controls {
@@ -225,45 +219,42 @@ textarea {
   flex-wrap: wrap;
 }
 
-/* Cozy Latte Pomodoro Study Timer Pill */
+/* Miffy Yellow Coffee Timer Pill */
 .coffee-timer-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.48rem 0.9rem;
+  padding: 0.48rem 0.95rem;
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-strong);
-  background-color: var(--bg-cream);
+  border: 2px solid var(--border-ink);
+  background-color: var(--miffy-yellow);
   color: var(--ink-primary);
   font-family: var(--font-display);
   font-size: 0.84375rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
               transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .coffee-timer-btn:hover {
-  background-color: var(--bg-highlight);
-  border-color: var(--theme-rose);
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
 }
 
 .coffee-timer-btn.is-brewing {
-  background-color: var(--theme-blush);
-  border-color: var(--theme-rose);
+  background-color: var(--miffy-green);
+  color: var(--ink-on-dark);
 }
 
-/* Puffy Cute Pill Buttons */
+/* Bold Dick Bruna Storybook Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.425rem;
-  padding: 0.58rem 1.15rem;
+  padding: 0.56rem 1.15rem;
   border-radius: var(--radius-pill);
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
   font-family: var(--font-display);
   font-size: 0.875rem;
   font-weight: 700;
@@ -271,10 +262,10 @@ textarea {
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-              color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn:hover:not(:disabled) {
@@ -291,23 +282,23 @@ textarea {
 }
 
 .btn-primary {
-  background-color: var(--accent-primary);
-  color: var(--ink-on-accent);
+  background-color: var(--miffy-red);
+  border-color: var(--border-ink);
+  color: var(--ink-on-dark);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-primary-hover);
+  background-color: var(--miffy-red-hover);
 }
 
 .btn-secondary {
   background-color: var(--bg-surface);
   color: var(--ink-primary);
-  border-color: var(--border-strong);
+  border-color: var(--border-ink);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background-color: var(--bg-highlight);
-  border-color: var(--theme-rose);
+  background-color: var(--bg-yellow-soft);
 }
 
 .btn-ghost {
@@ -330,16 +321,16 @@ textarea {
 }
 
 .btn-sm {
-  padding: 0.38rem 0.8rem;
+  padding: 0.36rem 0.8rem;
   font-size: 0.8125rem;
 }
 
-/* Quiet Options Menu */
+/* Quiet Options Popover */
 .options-menu {
   position: absolute;
   top: calc(100% + 0.5rem);
   right: 0;
-  width: 280px;
+  width: 285px;
   background-color: var(--bg-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-menu);
@@ -380,7 +371,7 @@ textarea {
 }
 
 .menu-item:hover {
-  background-color: var(--bg-highlight);
+  background-color: var(--bg-yellow-soft);
 }
 
 .menu-divider {
@@ -395,7 +386,7 @@ textarea {
   padding: 0 0.25rem;
 }
 
-/* Notebook Divider Category Pills & Search Bar */
+/* Bruna Primary-Color Category Tabs & Search Bar */
 .filter-bar {
   display: flex;
   align-items: center;
@@ -416,44 +407,57 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.5rem 1rem;
+  padding: 0.48rem 0.98rem;
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-subtle);
+  border: 2px solid var(--border-ink);
   background-color: var(--bg-surface);
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
   font-family: var(--font-display);
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
               color 150ms cubic-bezier(0.16, 1, 0.3, 1),
               transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tab-pill:hover {
-  background-color: var(--bg-highlight);
-  border-color: var(--theme-blush);
-  color: var(--ink-primary);
+  background-color: var(--bg-yellow-soft);
   transform: translateY(-1.5px);
 }
 
-.tab-pill.is-active {
-  background-color: var(--theme-blush);
-  border-color: var(--theme-rose);
-  color: var(--theme-plum);
+.tab-pill.is-active[data-cat=""] {
+  background-color: var(--miffy-blue);
+  color: var(--ink-on-dark);
+}
+
+.tab-pill.is-active[data-cat="Experiment"] {
+  background-color: var(--miffy-yellow);
+  color: var(--ink-primary);
+}
+
+.tab-pill.is-active[data-cat="Material"] {
+  background-color: var(--miffy-green);
+  color: var(--ink-on-dark);
+}
+
+.tab-pill.is-active[data-cat="Literature"] {
+  background-color: var(--miffy-blue);
+  color: var(--ink-on-dark);
+}
+
+.tab-pill.is-active[data-cat="Fun Purpose"] {
+  background-color: var(--miffy-red);
+  color: var(--ink-on-dark);
 }
 
 .tab-count {
-  padding: 0.05rem 0.42rem;
+  padding: 0.05rem 0.44rem;
   border-radius: var(--radius-pill);
   background-color: var(--bg-cream);
+  color: var(--ink-primary);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-}
-
-.tab-pill.is-active .tab-count {
-  background-color: var(--bg-surface);
 }
 
 .search-wrap {
@@ -467,7 +471,7 @@ textarea {
 .search-icon {
   position: absolute;
   left: 0.9rem;
-  color: var(--theme-rose);
+  color: var(--miffy-blue);
   pointer-events: none;
 }
 
@@ -475,10 +479,10 @@ textarea {
   width: 100%;
   padding: 0.52rem 0.95rem 0.52rem 2.35rem;
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-ink);
   background-color: var(--bg-surface);
   font-weight: 600;
-  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .search-input::placeholder {
@@ -486,20 +490,20 @@ textarea {
   font-weight: 500;
 }
 
-.search-input:hover {
-  border-color: var(--theme-rose);
+.search-input:focus {
+  background-color: var(--bg-surface);
 }
 
-/* Cozy Two-Pane Study Desk */
+/* Two-Pane Storybook Workspace */
 .workspace {
   flex: 1;
   display: grid;
-  grid-template-columns: 350px minmax(0, 1fr);
+  grid-template-columns: 355px minmax(0, 1fr);
   gap: 1.35rem;
   align-items: start;
 }
 
-/* Left Stack of Cute Note Cards */
+/* Left Stack of Storybook Note Cards */
 .list-panel {
   display: flex;
   flex-direction: column;
@@ -517,22 +521,21 @@ textarea {
 .entry-item {
   padding: 1.05rem 1.15rem;
   background-color: var(--bg-surface);
-  border: 2px solid var(--border-subtle);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-lg);
   cursor: pointer;
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
               background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .entry-item:hover {
   transform: translateY(-2px);
-  border-color: var(--theme-blush);
+  background-color: var(--bg-yellow-soft);
 }
 
 .entry-item.is-selected {
-  background-color: var(--bg-highlight);
-  border-color: var(--theme-rose);
+  background-color: var(--bg-yellow-soft);
+  box-shadow: inset 0 0 0 2px var(--miffy-orange);
 }
 
 .entry-item-meta {
@@ -564,58 +567,61 @@ textarea {
   overflow: hidden;
 }
 
+/* Authentic 4-Color Dick Bruna Category Badges */
 .category-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   padding: 0.18rem 0.65rem;
   border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
   font-family: var(--font-display);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .cat-experiment {
-  background-color: var(--cat-experiment-bg);
-  color: var(--cat-experiment-ink);
+  background-color: var(--miffy-yellow);
+  color: var(--ink-primary);
 }
 
 .cat-material {
-  background-color: var(--cat-material-bg);
-  color: var(--cat-material-ink);
+  background-color: var(--miffy-green);
+  color: var(--ink-on-dark);
 }
 
 .cat-literature {
-  background-color: var(--cat-literature-bg);
-  color: var(--cat-literature-ink);
+  background-color: var(--miffy-blue);
+  color: var(--ink-on-dark);
 }
 
 .cat-fun {
-  background-color: var(--cat-fun-bg);
-  color: var(--cat-fun-ink);
+  background-color: var(--miffy-red);
+  color: var(--ink-on-dark);
 }
 
 .page-tag {
-  padding: 0.12rem 0.5rem;
+  padding: 0.12rem 0.55rem;
   border-radius: var(--radius-pill);
   background-color: var(--bg-cream);
+  border: 1.5px solid var(--border-ink);
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .empty-state {
   padding: 2.5rem 1.5rem;
   background-color: var(--bg-surface);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
   text-align: center;
 }
 
-.empty-teddy {
-  width: 84px;
-  height: 84px;
+.empty-miffy {
+  width: 90px;
+  height: 90px;
   object-fit: contain;
   margin-bottom: 0.5rem;
 }
@@ -625,6 +631,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 700;
+  color: var(--miffy-blue);
 }
 
 .empty-copy {
@@ -633,28 +640,28 @@ textarea {
   color: var(--ink-secondary);
 }
 
-/* Right Cozy Journal Page Reader */
+/* Right Miffy Storybook Page Reader */
 .reader-panel {
   position: relative;
   background-color: var(--bg-surface);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
   padding: 1.85rem 1.85rem 1.75rem;
   min-height: 540px;
 }
 
-/* Cute Pastel Washi-Tape Strip at Top Center of Journal Page */
+/* Bruna Orange-Red Washi Tape Strip at Top of Page */
 .reader-panel::before {
   content: "";
   position: absolute;
-  top: -8px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%) rotate(-1.2deg);
   width: 112px;
   height: 20px;
-  border-radius: 4px;
-  background-color: var(--theme-blush);
-  opacity: 0.78;
+  border-radius: 5px;
+  background-color: var(--miffy-orange);
+  border: 2px solid var(--border-ink);
   pointer-events: none;
 }
 
@@ -686,7 +693,8 @@ textarea {
   align-items: center;
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-cream);
+  background-color: var(--miffy-yellow);
+  border: 1.5px solid var(--border-ink);
   color: var(--ink-primary);
   font-family: var(--font-display);
   font-size: 0.8125rem;
@@ -701,6 +709,7 @@ textarea {
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.32;
+  color: var(--miffy-blue);
   overflow-wrap: break-word;
 }
 
@@ -708,7 +717,7 @@ textarea {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
   background-color: var(--bg-desk);
-  border: 1.5px solid var(--border-subtle);
+  border: 2px solid var(--border-ink);
   margin-bottom: 1rem;
 }
 
@@ -717,7 +726,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--ink-secondary);
+  color: var(--miffy-blue);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -735,15 +744,15 @@ textarea {
 .ai-box {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
-  background-color: var(--bg-highlight);
-  border: 1.5px dashed var(--theme-rose);
+  background-color: var(--bg-blue-soft);
+  border: 2px dashed var(--miffy-blue);
   margin-bottom: 1.25rem;
 }
 
 .preview-wrap {
   margin-top: 1.35rem;
   padding-top: 1.15rem;
-  border-top: 1.5px dashed var(--border-subtle);
+  border-top: 2px dashed var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -762,15 +771,15 @@ textarea {
   align-items: center;
   gap: 0.4rem;
   font-size: 0.84375rem;
-  font-weight: 600;
-  color: var(--ink-secondary);
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .page-input {
   width: 4.35rem;
   padding: 0.32rem 0.55rem;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-ink);
   background-color: var(--bg-surface);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -779,13 +788,14 @@ textarea {
 .pdf-frame {
   width: 100%;
   height: 500px;
-  border: 1.5px solid var(--border-subtle);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-md);
   background-color: var(--bg-cream);
 }
 
 .figure-stage {
-  background-color: var(--bg-figure-stage);
+  background-color: var(--miffy-ink);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-md);
   padding: 1rem;
   display: flex;
@@ -803,7 +813,7 @@ textarea {
 .sheet-table-wrap {
   max-height: 360px;
   overflow: auto;
-  border: 1.5px solid var(--border-subtle);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-md);
 }
 
@@ -824,10 +834,10 @@ textarea {
 }
 
 .sheet-table th {
-  background-color: var(--bg-cream);
+  background-color: var(--miffy-blue);
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--ink-secondary);
+  color: var(--ink-on-dark);
 }
 
 .sheet-row-num {
@@ -838,12 +848,12 @@ textarea {
 }
 
 .sheet-row-highlight td {
-  background-color: var(--theme-blush);
-  color: var(--theme-plum);
+  background-color: var(--miffy-yellow);
+  color: var(--ink-primary);
   font-weight: 700;
 }
 
-/* Cozy Add / Edit Modal */
+/* Miffy Storybook Add / Edit Modal */
 .entry-dialog {
   width: min(560px, calc(100% - 2rem));
   border: 0;
@@ -863,7 +873,8 @@ textarea {
   align-items: center;
   justify-content: space-between;
   padding: 1.15rem 1.4rem;
-  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--miffy-yellow);
+  border-bottom: 2px solid var(--border-ink);
 }
 
 .dialog-title {
@@ -871,6 +882,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .dialog-body {
@@ -881,9 +893,9 @@ textarea {
 }
 
 .dropzone {
-  border: 2px dashed var(--theme-rose);
+  border: 2px dashed var(--miffy-blue);
   border-radius: var(--radius-md);
-  background-color: var(--bg-desk);
+  background-color: var(--bg-blue-soft);
   padding: 1.1rem;
   text-align: center;
   cursor: pointer;
@@ -893,8 +905,8 @@ textarea {
 
 .dropzone:hover,
 .dropzone.is-dragover {
-  border-color: var(--theme-plum);
-  background-color: var(--bg-highlight);
+  border-color: var(--miffy-orange);
+  background-color: var(--bg-yellow-soft);
 }
 
 .dropzone-title {
@@ -902,6 +914,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 700;
+  color: var(--miffy-blue);
   margin-bottom: 0.2rem;
 }
 
@@ -917,8 +930,9 @@ textarea {
   align-items: center;
   gap: 0.5rem;
   padding: 0.32rem 0.75rem;
-  background-color: var(--theme-blush);
-  color: var(--theme-plum);
+  background-color: var(--miffy-yellow);
+  border: 1.5px solid var(--border-ink);
+  color: var(--ink-primary);
   border-radius: var(--radius-pill);
   font-size: 0.8125rem;
   font-weight: 700;
@@ -937,27 +951,40 @@ textarea {
 .cat-choice {
   padding: 0.52rem 0.5rem;
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-ink);
   background-color: var(--bg-surface);
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
   font-family: var(--font-display);
   font-size: 0.8125rem;
   font-weight: 700;
   text-align: center;
   cursor: pointer;
   transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
               color 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cat-choice:hover {
-  background-color: var(--bg-highlight);
+  background-color: var(--bg-yellow-soft);
 }
 
-.cat-choice.is-picked {
-  background-color: var(--theme-blush);
-  border-color: var(--theme-rose);
-  color: var(--theme-plum);
+.cat-choice.is-picked[data-pick-cat="Experiment"] {
+  background-color: var(--miffy-yellow);
+  color: var(--ink-primary);
+}
+
+.cat-choice.is-picked[data-pick-cat="Material"] {
+  background-color: var(--miffy-green);
+  color: var(--ink-on-dark);
+}
+
+.cat-choice.is-picked[data-pick-cat="Literature"] {
+  background-color: var(--miffy-blue);
+  color: var(--ink-on-dark);
+}
+
+.cat-choice.is-picked[data-pick-cat="Fun Purpose"] {
+  background-color: var(--miffy-red);
+  color: var(--ink-on-dark);
 }
 
 .field {
@@ -983,7 +1010,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--ink-secondary);
+  color: var(--miffy-blue);
 }
 
 .input,
@@ -992,20 +1019,13 @@ textarea {
   width: 100%;
   padding: 0.55rem 0.75rem;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-ink);
   background-color: var(--bg-surface);
-  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .input::placeholder,
 .textarea::placeholder {
   color: var(--ink-muted);
-}
-
-.input:hover,
-.textarea:hover,
-.select:hover {
-  border-color: var(--theme-rose);
 }
 
 .textarea {
@@ -1014,12 +1034,12 @@ textarea {
 }
 
 .ai-textarea {
-  background-color: var(--bg-highlight);
+  background-color: var(--bg-blue-soft);
 }
 
 .dialog-footer {
   padding: 0.95rem 1.4rem;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1028,23 +1048,23 @@ textarea {
 
 .dialog-status {
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-secondary);
+  font-weight: 700;
+  color: var(--miffy-blue);
 }
 
 .dialog-status.is-error {
   color: var(--ink-danger);
 }
 
-/* Cozy Toast */
+/* Miffy Blue Toast */
 .save-toast {
   position: fixed;
   right: 1.5rem;
   bottom: 1.5rem;
   padding: 0.65rem 1.15rem;
   border-radius: var(--radius-pill);
-  background-color: var(--theme-plum);
-  color: var(--ink-on-accent);
+  background-color: var(--miffy-blue);
+  color: var(--ink-on-dark);
   font-family: var(--font-display);
   font-size: 0.875rem;
   font-weight: 700;

@@ -15,12 +15,12 @@ import {
   setSavedGeminiKey
 } from './summarizer.js';
 
-const TEDDY_QUOTES = [
-  'Grab a warm coffee and save your favorite reads',
-  'One cozy page at a time, you have got this!',
-  'Fresh latte brewed and ready for discoveries',
-  'Your best ideas live right here on your desk',
-  'Time for a sip of coffee and a quick stretch!'
+const MIFFY_QUOTES = [
+  'Hop in with a warm coffee and save your favorite reads',
+  'Miffy says: one cozy page at a time, you have got this!',
+  'Fresh coffee brewed and ready for new discoveries',
+  'Every big thesis grows from little daily notes',
+  'Time for a warm sip of coffee and a quick stretch!'
 ];
 
 const state = {
@@ -44,8 +44,8 @@ const state = {
 };
 
 const els = {
-  teddyBtn: document.getElementById('teddyBtn'),
-  teddySpeech: document.getElementById('teddySpeech'),
+  miffyBtn: document.getElementById('miffyBtn'),
+  miffySpeech: document.getElementById('miffySpeech'),
   coffeeTimerBtn: document.getElementById('coffeeTimerBtn'),
   coffeeTimerLabel: document.getElementById('coffeeTimerLabel'),
   optionsMenuBtn: document.getElementById('optionsMenuBtn'),
@@ -148,10 +148,10 @@ function showToast(message) {
   }, 2400);
 }
 
-// Teddy Buddy & Cozy 25-Min Coffee Focus Timer
-els.teddyBtn.addEventListener('click', () => {
-  state.quoteIdx = (state.quoteIdx + 1) % TEDDY_QUOTES.length;
-  els.teddySpeech.textContent = TEDDY_QUOTES[state.quoteIdx];
+// Miffy Buddy & Cozy 25-Min Coffee Focus Timer
+els.miffyBtn.addEventListener('click', () => {
+  state.quoteIdx = (state.quoteIdx + 1) % MIFFY_QUOTES.length;
+  els.miffySpeech.textContent = MIFFY_QUOTES[state.quoteIdx];
 });
 
 function formatTimer(sec) {
@@ -178,7 +178,7 @@ els.coffeeTimerBtn.addEventListener('click', () => {
         state.timerRunning = false;
         els.coffeeTimerBtn.classList.remove('is-brewing');
         els.coffeeTimerLabel.textContent = '25:00 Coffee break!';
-        els.teddySpeech.textContent = '25 minutes done! Time for a fresh coffee refill!';
+        els.miffySpeech.textContent = '25 minutes done! Miffy says grab a coffee refill!';
         showToast('Coffee focus session complete!');
         state.timerSeconds = 25 * 60;
       } else {
@@ -603,8 +603,8 @@ els.entryForm.addEventListener('submit', async (e) => {
         state.pendingFile
       );
       state.selectedId = created.id;
-      els.teddySpeech.textContent = 'Yay! Fresh note tucked safely on your desk!';
-      showToast('Saved to your cozy vault!');
+      els.miffySpeech.textContent = 'Yay! Miffy tucked your new note onto the desk!';
+      showToast('Saved to Miffy Vault!');
     }
 
     els.entryDialog.close();
@@ -733,7 +733,7 @@ els.exportBackupBtn.addEventListener('click', async () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `cozy-study-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `miffy-study-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   els.optionsMenu.hidden = true;

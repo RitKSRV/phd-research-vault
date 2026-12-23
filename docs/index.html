@@ -3,35 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Cozy café reading desk for saving papers, spreadsheets, notes, and discoveries." />
-  <title>Cozy Study Vault: Papers, Notes and Coffee</title>
+  <meta name="description" content="Miffy-themed cozy study vault for saving papers, spreadsheets, notes, and discoveries." />
+  <title>Miffy Study Vault: Papers, Notes and Coffee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Hanging Coffee Beans & Latte Charms on the Left -->
+  <!-- Hanging Miffy Coffee Beans, Mug & Tulip Charms on the Left -->
   <div class="hanging-coffee-decor" aria-hidden="true">
-    <img src="./hanging-coffee.png" alt="" />
+    <img src="./hanging-miffy-coffee.png" alt="" />
   </div>
 
   <div class="app-shell">
-    <!-- Cozy Teddy & Coffee Header Card -->
+    <!-- Miffy Storybook Header Card -->
     <header class="cafe-header">
-      <div class="teddy-welcome">
-        <button type="button" id="teddyBtn" class="teddy-avatar-btn" title="Say hi to your study buddy">
-          <img src="./teddy-coffee.png" alt="Cute reading teddy bear holding a warm mug of coffee" />
+      <div class="miffy-welcome">
+        <button type="button" id="miffyBtn" class="miffy-avatar-btn" title="Say hi to Miffy">
+          <img src="./miffy-coffee.png" alt="Cute Miffy bunny holding a warm yellow mug of coffee beside stacked books" />
         </button>
         <div>
-          <h1 class="brand-title">Cozy Study Vault</h1>
-          <p id="teddySpeech" class="teddy-bubble">Grab a warm coffee and save your favorite reads</p>
+          <h1 class="brand-title">Miffy Study Vault</h1>
+          <p id="miffySpeech" class="miffy-bubble">Hop in with a warm coffee and save your favorite reads</p>
         </div>
       </div>
 
       <div class="header-controls">
         <button type="button" id="coffeeTimerBtn" class="coffee-timer-btn tabular" title="Start or pause a 25-minute cozy coffee reading timer">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
           <span id="coffeeTimerLabel">25:00 Coffee focus</span>
         </button>
 
@@ -40,7 +40,7 @@
         </button>
 
         <button type="button" id="newEntryBtn" class="btn btn-primary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span>New note</span>
         </button>
 
@@ -74,7 +74,7 @@
       <nav id="categoryTabs" class="category-tabs" aria-label="Views by category"></nav>
 
       <div class="search-wrap">
-        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
         <label for="searchInput" class="sr-only">Search notes</label>
         <input
           id="searchInput"
@@ -86,12 +86,12 @@
       </div>
     </div>
 
-    <!-- Cozy Two-Pane Study Desk -->
+    <!-- Two-Pane Storybook Study Desk -->
     <main class="workspace">
       <section class="list-panel" aria-label="Saved notes">
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <img class="empty-teddy" src="./teddy-coffee.png" alt="" />
+          <img class="empty-miffy" src="./miffy-coffee.png" alt="" />
           <h2 class="empty-title">Your desk is nice and clear</h2>
           <p class="empty-copy">Click New note whenever you spot a page or idea worth keeping.</p>
           <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first note</button>
@@ -182,10 +182,10 @@
   </dialog>
 
   <div id="saveToast" class="save-toast" role="status" aria-live="polite">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>
     </svg>
-    <span id="saveToastText">Saved to your cozy vault</span>
+    <span id="saveToastText">Saved to Miffy Vault</span>
   </div>
 
   <script type="module" src="./app.js"></script>
