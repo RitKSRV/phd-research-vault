@@ -1,5 +1,5 @@
-/* Hallmark · genre: playful · Miffy Storybook Study Vault
- * critique: authentic Dick Bruna Miffy primary palette (#ec6626 orange, #d13b19 red, #ecda41 yellow, #193a73 blue, #227345 green, #1e1d1b ink) on warm Dutch picture-book cream paper
+/* Hallmark · genre: playful · Miffy.com Official Storybook Theme & 6 Rotating Refresh Palettes
+ * critique: solid flat Dick Bruna colour blocks (zero dot-grid, zero dashed borders), blue-dress Miffy, and 6 rotating miffy.com storybook editions
  */
 
 :root {
@@ -7,34 +7,66 @@
   --font-sans: "Nunito", "Quicksand", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
+  /* Official Dick Bruna Warm Primaries */
+  --miffy-blue: #193a73;
+  --miffy-blue-hover: #122b57;
   --miffy-orange: #ec6626;
   --miffy-red: #d13b19;
-  --miffy-red-hover: #b53012;
+  --miffy-red-hover: #b32f11;
   --miffy-yellow: #ecda41;
-  --miffy-blue: #193a73;
   --miffy-green: #227345;
-  --miffy-brown: #8c4a27;
+  --miffy-green-hover: #195934;
+  --miffy-brown: #7a3e1d;
   --miffy-ink: #1e1d1b;
 
-  --bg-desk: #faf6ed;
-  --bg-dot: #dfd7c5;
-  --bg-surface: #fffdf8;
-  --bg-cream: #f3ede0;
+  /* 6 Rotating Miffy Canvas & Tint Tokens */
+  --canvas-classic: #fcfbf7;
+  --band-classic: #193a73;
+  --tint-classic: #eef3fa;
+
+  --canvas-yellow: #f7e67c;
+  --band-yellow: #193a73;
+  --tint-yellow: #fdf7cf;
+
+  --canvas-blue: #d6e4f7;
+  --band-blue: #193a73;
+  --tint-blue: #ebf2fc;
+
+  --canvas-green: #d4eadc;
+  --band-green: #227345;
+  --tint-green: #eaf6ee;
+
+  --canvas-orange: #fbe1d1;
+  --band-orange: #d13b19;
+  --tint-orange: #fdf0e7;
+
+  --canvas-boris: #ece0cf;
+  --band-boris: #7a3e1d;
+  --tint-boris: #f6efe6;
+
+  /* Active Theme Defaults (Edition 1: miffy.com Classic White) */
+  --bg-canvas: var(--canvas-classic);
+  --bg-topband: var(--band-classic);
+  --bg-soft-tint: var(--tint-classic);
+  --theme-accent: var(--miffy-blue);
+  --theme-cta: var(--miffy-red);
+  --theme-cta-hover: var(--miffy-red-hover);
+  --theme-tape: var(--miffy-yellow);
+
+  --bg-surface: #fffef9;
+  --bg-subtle: #f2efe6;
   --bg-yellow-soft: #fcf4cb;
-  --bg-blue-soft: #e8eef7;
-  --bg-orange-soft: #fde9df;
   --bg-danger-soft: #fce4df;
   --bg-backdrop: rgba(25, 58, 115, 0.34);
 
   --ink-primary: #1e1d1b;
-  --ink-secondary: #45423c;
-  --ink-muted: #6b665c;
-  --ink-on-dark: #fffdf8;
+  --ink-secondary: #42403b;
+  --ink-muted: #69655d;
+  --ink-on-dark: #fffef9;
   --ink-danger: #b52b14;
 
   --border-ink: #1e1d1b;
-  --border-subtle: #ded7c6;
-  --border-strong: #bfb6a2;
+  --border-subtle: #e2ddd0;
 
   --shadow-float: 0 20px 46px -12px rgba(30, 29, 27, 0.24);
   --shadow-menu: 0 14px 30px -8px rgba(30, 29, 27, 0.18);
@@ -43,6 +75,61 @@
   --radius-md: 14px;
   --radius-lg: 16px;
   --radius-pill: 999px;
+}
+
+/* Edition 2: Bruna Sunny Yellow */
+html[data-miffy-theme="sunny-yellow"] {
+  --bg-canvas: var(--canvas-yellow);
+  --bg-topband: var(--band-yellow);
+  --bg-soft-tint: var(--tint-yellow);
+  --theme-accent: var(--miffy-blue);
+  --theme-cta: var(--miffy-blue);
+  --theme-cta-hover: var(--miffy-blue-hover);
+  --theme-tape: var(--miffy-orange);
+}
+
+/* Edition 3: Dutch Sky Blue */
+html[data-miffy-theme="sky-blue"] {
+  --bg-canvas: var(--canvas-blue);
+  --bg-topband: var(--band-blue);
+  --bg-soft-tint: var(--tint-blue);
+  --theme-accent: var(--miffy-blue);
+  --theme-cta: var(--miffy-red);
+  --theme-cta-hover: var(--miffy-red-hover);
+  --theme-tape: var(--miffy-yellow);
+}
+
+/* Edition 4: Bruna Garden Green */
+html[data-miffy-theme="garden-green"] {
+  --bg-canvas: var(--canvas-green);
+  --bg-topband: var(--band-green);
+  --bg-soft-tint: var(--tint-green);
+  --theme-accent: var(--miffy-green);
+  --theme-cta: var(--miffy-green);
+  --theme-cta-hover: var(--miffy-green-hover);
+  --theme-tape: var(--miffy-yellow);
+}
+
+/* Edition 5: Miffy Carrot Apricot */
+html[data-miffy-theme="carrot-orange"] {
+  --bg-canvas: var(--canvas-orange);
+  --bg-topband: var(--band-orange);
+  --bg-soft-tint: var(--tint-orange);
+  --theme-accent: var(--miffy-blue);
+  --theme-cta: var(--miffy-red);
+  --theme-cta-hover: var(--miffy-red-hover);
+  --theme-tape: var(--miffy-green);
+}
+
+/* Edition 6: Boris Bear Cozy Latte */
+html[data-miffy-theme="boris-latte"] {
+  --bg-canvas: var(--canvas-boris);
+  --bg-topband: var(--band-boris);
+  --bg-soft-tint: var(--tint-boris);
+  --theme-accent: var(--miffy-brown);
+  --theme-cta: var(--miffy-blue);
+  --theme-cta-hover: var(--miffy-blue-hover);
+  --theme-tape: var(--miffy-yellow);
 }
 
 *,
@@ -56,15 +143,21 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  background-color: var(--bg-desk);
-  background-image: radial-gradient(var(--bg-dot) 1.35px, transparent 1.35px);
-  background-size: 22px 22px;
+  background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--miffy-orange);
+  caret-color: var(--theme-accent);
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Top Solid Dick Bruna Color Ribbon (miffy.com signature bar) */
+.miffy-top-ribbon {
+  height: 10px;
+  width: 100%;
+  background-color: var(--bg-topband);
 }
 
 ::selection {
@@ -105,9 +198,9 @@ textarea {
 /* Left Hanging Miffy Coffee & Tulip Charms */
 .hanging-coffee-decor {
   position: fixed;
-  top: -4px;
+  top: 6px;
   left: 1.15rem;
-  width: 106px;
+  width: 104px;
   z-index: 20;
   pointer-events: none;
   transform-origin: top center;
@@ -122,32 +215,32 @@ textarea {
 
 @keyframes gentle-sway {
   0% {
-    transform: rotate(-1.6deg);
+    transform: rotate(-1.5deg);
   }
   100% {
-    transform: rotate(1.8deg);
+    transform: rotate(1.7deg);
   }
 }
 
-/* Centered Picture-Book Desk Container */
+/* Centered Picture-Book Container */
 .app-shell {
   position: relative;
   z-index: 1;
   max-width: 1260px;
   margin: 0 auto;
-  padding: 1.15rem 1.75rem 2.5rem 7.75rem;
-  min-height: 100dvh;
+  padding: 1.25rem 1.75rem 2.5rem 7.75rem;
+  min-height: calc(100dvh - 10px);
   display: flex;
   flex-direction: column;
 }
 
-/* Miffy Storybook Header Card */
+/* Miffy.com Clean Flat White Header Card */
 .cafe-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.85rem 1.35rem;
+  padding: 0.9rem 1.4rem;
   margin-bottom: 1.15rem;
   background-color: var(--bg-surface);
   border: 2px solid var(--border-ink);
@@ -158,13 +251,13 @@ textarea {
 .miffy-welcome {
   display: flex;
   align-items: center;
-  gap: 0.95rem;
+  gap: 1rem;
   min-width: 0;
 }
 
 .miffy-avatar-btn {
-  width: 6.1rem;
-  height: 5.6rem;
+  width: 6rem;
+  height: 5.5rem;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -178,7 +271,7 @@ textarea {
 }
 
 .miffy-avatar-btn:hover {
-  transform: scale(1.08) rotate(-3deg);
+  transform: scale(1.07) rotate(-2.5deg);
 }
 
 .miffy-avatar-btn img {
@@ -190,21 +283,21 @@ textarea {
 .brand-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.2;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
 }
 
 .miffy-bubble {
-  margin: 0.25rem 0 0;
+  margin: 0.28rem 0 0;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.75rem;
+  padding: 0.22rem 0.78rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-yellow-soft);
+  background-color: var(--bg-soft-tint);
   border: 1.5px solid var(--border-ink);
   color: var(--ink-primary);
   font-size: 0.8125rem;
@@ -214,9 +307,32 @@ textarea {
 .header-controls {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   position: relative;
   flex-wrap: wrap;
+}
+
+/* Miffy Theme Switcher Pill */
+.theme-cycle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.46rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--border-ink);
+  background-color: var(--bg-soft-tint);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.theme-cycle-btn:hover {
+  transform: translateY(-1.5px);
+  background-color: var(--bg-yellow-soft);
 }
 
 /* Miffy Yellow Coffee Timer Pill */
@@ -224,13 +340,13 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.48rem 0.95rem;
+  padding: 0.46rem 0.9rem;
   border-radius: var(--radius-pill);
   border: 2px solid var(--border-ink);
   background-color: var(--miffy-yellow);
   color: var(--ink-primary);
   font-family: var(--font-display);
-  font-size: 0.84375rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -246,13 +362,13 @@ textarea {
   color: var(--ink-on-dark);
 }
 
-/* Bold Dick Bruna Storybook Buttons */
+/* Clean Dick Bruna Storybook Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.425rem;
-  padding: 0.56rem 1.15rem;
+  padding: 0.54rem 1.12rem;
   border-radius: var(--radius-pill);
   border: 2px solid transparent;
   font-family: var(--font-display);
@@ -282,13 +398,13 @@ textarea {
 }
 
 .btn-primary {
-  background-color: var(--miffy-red);
+  background-color: var(--theme-cta);
   border-color: var(--border-ink);
   color: var(--ink-on-dark);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--miffy-red-hover);
+  background-color: var(--theme-cta-hover);
 }
 
 .btn-secondary {
@@ -307,7 +423,7 @@ textarea {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background-color: var(--bg-cream);
+  background-color: var(--bg-subtle);
   color: var(--ink-primary);
 }
 
@@ -321,7 +437,7 @@ textarea {
 }
 
 .btn-sm {
-  padding: 0.36rem 0.8rem;
+  padding: 0.36rem 0.78rem;
   font-size: 0.8125rem;
 }
 
@@ -371,7 +487,7 @@ textarea {
 }
 
 .menu-item:hover {
-  background-color: var(--bg-yellow-soft);
+  background-color: var(--bg-soft-tint);
 }
 
 .menu-divider {
@@ -454,7 +570,7 @@ textarea {
 .tab-count {
   padding: 0.05rem 0.44rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-cream);
+  background-color: var(--bg-subtle);
   color: var(--ink-primary);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
@@ -482,16 +598,11 @@ textarea {
   border: 2px solid var(--border-ink);
   background-color: var(--bg-surface);
   font-weight: 600;
-  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .search-input::placeholder {
   color: var(--ink-muted);
   font-weight: 500;
-}
-
-.search-input:focus {
-  background-color: var(--bg-surface);
 }
 
 /* Two-Pane Storybook Workspace */
@@ -503,7 +614,7 @@ textarea {
   align-items: start;
 }
 
-/* Left Stack of Storybook Note Cards */
+/* Left Stack of Clean Flat Note Cards */
 .list-panel {
   display: flex;
   flex-direction: column;
@@ -530,12 +641,12 @@ textarea {
 
 .entry-item:hover {
   transform: translateY(-2px);
-  background-color: var(--bg-yellow-soft);
+  background-color: var(--bg-soft-tint);
 }
 
 .entry-item.is-selected {
-  background-color: var(--bg-yellow-soft);
-  box-shadow: inset 0 0 0 2px var(--miffy-orange);
+  background-color: var(--bg-soft-tint);
+  box-shadow: inset 0 0 0 2px var(--theme-accent);
 }
 
 .entry-item-meta {
@@ -603,7 +714,7 @@ textarea {
 .page-tag {
   padding: 0.12rem 0.55rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-cream);
+  background-color: var(--bg-subtle);
   border: 1.5px solid var(--border-ink);
   font-size: 0.75rem;
   font-weight: 700;
@@ -631,7 +742,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
 }
 
 .empty-copy {
@@ -640,7 +751,7 @@ textarea {
   color: var(--ink-secondary);
 }
 
-/* Right Miffy Storybook Page Reader */
+/* Right Miffy.com Clean White Storybook Page Reader */
 .reader-panel {
   position: relative;
   background-color: var(--bg-surface);
@@ -650,17 +761,16 @@ textarea {
   min-height: 540px;
 }
 
-/* Bruna Orange-Red Washi Tape Strip at Top of Page */
 .reader-panel::before {
   content: "";
   position: absolute;
   top: -10px;
   left: 50%;
-  transform: translateX(-50%) rotate(-1.2deg);
-  width: 112px;
-  height: 20px;
+  transform: translateX(-50%);
+  width: 108px;
+  height: 18px;
   border-radius: 5px;
-  background-color: var(--miffy-orange);
+  background-color: var(--theme-tape);
   border: 2px solid var(--border-ink);
   pointer-events: none;
 }
@@ -709,14 +819,14 @@ textarea {
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.32;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
   overflow-wrap: break-word;
 }
 
 .note-section {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
-  background-color: var(--bg-desk);
+  background-color: var(--bg-subtle);
   border: 2px solid var(--border-ink);
   margin-bottom: 1rem;
 }
@@ -726,7 +836,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -744,15 +854,15 @@ textarea {
 .ai-box {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
-  background-color: var(--bg-blue-soft);
-  border: 2px dashed var(--miffy-blue);
+  background-color: var(--bg-soft-tint);
+  border: 2px solid var(--border-ink);
   margin-bottom: 1.25rem;
 }
 
 .preview-wrap {
   margin-top: 1.35rem;
   padding-top: 1.15rem;
-  border-top: 2px dashed var(--border-subtle);
+  border-top: 2px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -790,7 +900,7 @@ textarea {
   height: 500px;
   border: 2px solid var(--border-ink);
   border-radius: var(--radius-md);
-  background-color: var(--bg-cream);
+  background-color: var(--bg-subtle);
 }
 
 .figure-stage {
@@ -834,7 +944,7 @@ textarea {
 }
 
 .sheet-table th {
-  background-color: var(--miffy-blue);
+  background-color: var(--theme-accent);
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--ink-on-dark);
@@ -842,7 +952,7 @@ textarea {
 
 .sheet-row-num {
   color: var(--ink-muted);
-  background-color: var(--bg-desk);
+  background-color: var(--bg-subtle);
   font-family: var(--font-mono);
   font-size: 0.75rem;
 }
@@ -893,19 +1003,17 @@ textarea {
 }
 
 .dropzone {
-  border: 2px dashed var(--miffy-blue);
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-md);
-  background-color: var(--bg-blue-soft);
+  background-color: var(--bg-soft-tint);
   padding: 1.1rem;
   text-align: center;
   cursor: pointer;
-  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-              background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dropzone:hover,
 .dropzone.is-dragover {
-  border-color: var(--miffy-orange);
   background-color: var(--bg-yellow-soft);
 }
 
@@ -914,7 +1022,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
   margin-bottom: 0.2rem;
 }
 
@@ -1010,7 +1118,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
 }
 
 .input,
@@ -1034,7 +1142,7 @@ textarea {
 }
 
 .ai-textarea {
-  background-color: var(--bg-blue-soft);
+  background-color: var(--bg-soft-tint);
 }
 
 .dialog-footer {
@@ -1049,7 +1157,7 @@ textarea {
 .dialog-status {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--miffy-blue);
+  color: var(--theme-accent);
 }
 
 .dialog-status.is-error {

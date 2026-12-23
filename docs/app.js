@@ -15,6 +15,15 @@ import {
   setSavedGeminiKey
 } from './summarizer.js';
 
+const MIFFY_THEMES = [
+  { id: 'classic-white', label: 'Miffy White' },
+  { id: 'sunny-yellow', label: 'Bruna Yellow' },
+  { id: 'sky-blue', label: 'Dutch Blue' },
+  { id: 'garden-green', label: 'Garden Green' },
+  { id: 'carrot-orange', label: 'Apricot Orange' },
+  { id: 'boris-latte', label: 'Boris Latte' }
+];
+
 const MIFFY_QUOTES = [
   'Hop in with a warm coffee and save your favorite reads',
   'Miffy says: one cozy page at a time, you have got this!',
@@ -46,6 +55,8 @@ const state = {
 const els = {
   miffyBtn: document.getElementById('miffyBtn'),
   miffySpeech: document.getElementById('miffySpeech'),
+  themeCycleBtn: document.getElementById('themeCycleBtn'),
+  themeCycleLabel: document.getElementById('themeCycleLabel'),
   coffeeTimerBtn: document.getElementById('coffeeTimerBtn'),
   coffeeTimerLabel: document.getElementById('coffeeTimerLabel'),
   optionsMenuBtn: document.getElementById('optionsMenuBtn'),
@@ -147,6 +158,30 @@ function showToast(message) {
     els.saveToast.classList.remove('is-visible');
   }, 2400);
 }
+
+// Miffy Theme Sync & Click-to-Cycle (also advances automatically on every page refresh)
+function syncThemeLabel() {
+  const activeId = document.documentElement.getAttribute('data-miffy-theme') || MIFFY_THEMES[0].id;
+  const found = MIFFY_THEMES.find((t) => t.id === activeId) || MIFFY_THEMES[0];
+  els.themeCycleLabel.textContent = found.label;
+}
+
+syncThemeLabel();
+
+els.themeCycleBtn.addEventListener('click', () => {
+  const activeId = document.documentElement.getAttribute('data-miffy-theme') || MIFFY_THEMES[0].id;
+  const curIdx = Math.max(0, MIFFY_THEMES.findIndex((t) => t.id === activeId));
+  const nextIdx = (curIdx + 1) % MIFFY_THEMES.length;
+  const nextTheme = MIFFY_THEMES[nextIdx];
+  document.documentElement.setAttribute('data-miffy-theme', nextTheme.id);
+  try {
+    localStorage.setItem('miffy_refresh_theme_idx', String(nextIdx));
+  } catch {
+    // ignore
+  }
+  syncThemeLabel();
+  showToast(`Theme: ${nextTheme.label}`);
+});
 
 // Miffy Buddy & Cozy 25-Min Coffee Focus Timer
 els.miffyBtn.addEventListener('click', () => {

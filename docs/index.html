@@ -3,33 +3,61 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Miffy-themed cozy study vault for saving papers, spreadsheets, notes, and discoveries." />
-  <title>Miffy Study Vault: Papers, Notes and Coffee</title>
+  <meta name="description" content="Miffy-themed study vault for saving papers, spreadsheets, notes, and discoveries." />
+  <title>miffy study vault: papers, notes and coffee</title>
+  <script>
+    // Rotate cleanly through 6 official Dick Bruna Miffy editions on every page refresh before first paint
+    (function () {
+      var themes = [
+        'classic-white',
+        'sunny-yellow',
+        'sky-blue',
+        'garden-green',
+        'carrot-orange',
+        'boris-latte'
+      ];
+      try {
+        var prev = parseInt(localStorage.getItem('miffy_refresh_theme_idx') || '-1', 10);
+        var next = (isNaN(prev) ? 0 : prev + 1) % themes.length;
+        localStorage.setItem('miffy_refresh_theme_idx', String(next));
+        document.documentElement.setAttribute('data-miffy-theme', themes[next]);
+      } catch (e) {
+        document.documentElement.setAttribute('data-miffy-theme', themes[0]);
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=miffy2" />
+  <link rel="stylesheet" href="./styles.css?v=miffy3" />
 </head>
 <body>
+  <div class="miffy-top-ribbon" aria-hidden="true"></div>
+
   <!-- Hanging Miffy Coffee Beans, Mug & Tulip Charms on the Left -->
   <div class="hanging-coffee-decor" aria-hidden="true">
-    <img src="./hanging-miffy-coffee.png?v=miffy2" alt="" />
+    <img src="./hanging-miffy-coffee.png?v=miffy3" alt="" />
   </div>
 
   <div class="app-shell">
-    <!-- Miffy Storybook Header Card -->
+    <!-- Miffy.com Clean Storybook Header Card -->
     <header class="cafe-header">
       <div class="miffy-welcome">
         <button type="button" id="miffyBtn" class="miffy-avatar-btn" title="Say hi to Miffy">
-          <img src="./miffy-coffee.png?v=miffy2" alt="Cute Miffy bunny in a blue dress holding a warm yellow mug of coffee" />
+          <img src="./miffy-coffee.png?v=miffy3" alt="Miffy in her classic blue dress holding a yellow coffee mug" />
         </button>
         <div>
-          <h1 class="brand-title">Miffy Study Vault</h1>
+          <h1 class="brand-title">miffy study vault</h1>
           <p id="miffySpeech" class="miffy-bubble">Hop in with a warm coffee and save your favorite reads</p>
         </div>
       </div>
 
       <div class="header-controls">
+        <button type="button" id="themeCycleBtn" class="theme-cycle-btn" title="Switch Miffy background theme (also rotates automatically on every refresh)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-1 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9Z"/></svg>
+          <span id="themeCycleLabel">Miffy White</span>
+        </button>
+
         <button type="button" id="coffeeTimerBtn" class="coffee-timer-btn tabular" title="Start or pause a 25-minute cozy coffee reading timer">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
           <span id="coffeeTimerLabel">25:00 Coffee focus</span>
@@ -91,7 +119,7 @@
       <section class="list-panel" aria-label="Saved notes">
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <img class="empty-miffy" src="./miffy-coffee.png?v=miffy2" alt="" />
+          <img class="empty-miffy" src="./miffy-coffee.png?v=miffy3" alt="" />
           <h2 class="empty-title">Your desk is nice and clear</h2>
           <p class="empty-copy">Click New note whenever you spot a page or idea worth keeping.</p>
           <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first note</button>
@@ -188,6 +216,6 @@
     <span id="saveToastText">Saved to Miffy Vault</span>
   </div>
 
-  <script type="module" src="./app.js?v=miffy2"></script>
+  <script type="module" src="./app.js?v=miffy3"></script>
 </body>
 </html>
