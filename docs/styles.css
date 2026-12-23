@@ -1,49 +1,50 @@
-/* Hallmark · custom Operate surface · LabNote Vault
- * critique: cozy pressed-flower research notebook; left watercolor botanical border, warm blush (#ffa5ab), rose (#da627d), and deep plum (#450920) stationery palette
+/* Hallmark · genre: playful · Cozy Café & Teddy Study Vault
+ * critique: Pinterest studygram café desk; oat-milk dot-grid notebook, hanging coffee-bean charms, reading teddy mascot, blush (#ffa5ab), berry rose (#da627d), and espresso plum (#450920)
  */
 
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-display: "Quicksand", "Nunito", "Avenir Next Rounded", "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Nunito", "Quicksand", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   --theme-blush: #ffa5ab;
   --theme-rose: #da627d;
   --theme-plum: #450920;
 
-  --bg-canvas: #fdf6f7;
-  --bg-surface: #fffcfd;
-  --bg-subtle: #f8e8ec;
-  --bg-hover: #f3dce2;
-  --bg-ai-tint: #fef0f2;
-  --bg-danger-soft: #fde4e8;
-  --bg-figure-stage: #240612;
-  --bg-backdrop: rgba(69, 9, 32, 0.34);
+  --bg-desk: #fdf6f4;
+  --bg-dot: #efd4d8;
+  --bg-surface: #fffaf9;
+  --bg-cream: #faecee;
+  --bg-latte: #f6e2e5;
+  --bg-highlight: #ffe6e9;
+  --bg-danger-soft: #fde2e7;
+  --bg-figure-stage: #2a0917;
+  --bg-backdrop: rgba(69, 9, 32, 0.32);
 
   --cat-experiment-bg: #ffa5ab;
   --cat-experiment-ink: #450920;
-  --cat-material-bg: #f6dde3;
+  --cat-material-bg: #fce0e5;
   --cat-material-ink: #450920;
   --cat-literature-bg: #450920;
-  --cat-literature-ink: #fff2f4;
-  --cat-fun-bg: #ffe9ec;
-  --cat-fun-ink: #6e1336;
+  --cat-literature-ink: #fff3f4;
+  --cat-fun-bg: #ffd6de;
+  --cat-fun-ink: #450920;
 
   --ink-primary: #450920;
-  --ink-secondary: #732944;
-  --ink-muted: #8f4c65;
-  --ink-on-accent: #fff7f8;
-  --ink-danger: #9e1932;
+  --ink-secondary: #752844;
+  --ink-muted: #944e67;
+  --ink-on-accent: #fff6f7;
+  --ink-danger: #a11834;
 
   --accent-primary: #450920;
-  --accent-primary-hover: #61112f;
+  --accent-primary-hover: #631231;
   --accent-focus: #da627d;
 
-  --border-subtle: #efd7dd;
-  --border-strong: #dfb8c2;
+  --border-subtle: #eed5da;
+  --border-strong: #e2b5c0;
 
-  --shadow-card: 0 10px 28px -14px rgba(69, 9, 32, 0.12);
-  --shadow-sheet: 0 22px 50px -12px rgba(69, 9, 32, 0.22);
+  --shadow-card: 0 10px 26px -12px rgba(69, 9, 32, 0.12);
+  --shadow-float: 0 18px 42px -12px rgba(69, 9, 32, 0.2);
   --shadow-menu: 0 14px 30px -8px rgba(69, 9, 32, 0.16);
 
   --radius-sm: 10px;
@@ -63,11 +64,13 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-desk);
+  background-image: radial-gradient(var(--bg-dot) 1.35px, transparent 1.35px);
+  background-size: 22px 22px;
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   caret-color: var(--theme-rose);
 }
@@ -87,7 +90,7 @@ input,
 select,
 textarea {
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   color: var(--ink-primary);
 }
 
@@ -107,100 +110,163 @@ textarea {
   border: 0;
 }
 
-/* Left Botanical Floral Frame */
-.floral-margin {
+/* Hanging Coffee Beans & Latte Charms on the Left */
+.hanging-coffee-decor {
   position: fixed;
-  left: 0;
-  bottom: 0;
-  height: min(94dvh, 860px);
-  width: 340px;
+  top: -4px;
+  left: 1.15rem;
+  width: 104px;
+  z-index: 20;
   pointer-events: none;
-  z-index: 0;
-  display: flex;
-  align-items: flex-end;
+  transform-origin: top center;
+  animation: gentle-sway 7s ease-in-out infinite alternate;
 }
 
-.floral-margin img {
+.hanging-coffee-decor img {
   width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: left bottom;
-  opacity: 0.92;
+  height: auto;
+  display: block;
 }
 
-/* Centered Cozy App Container (offset slightly right on wide screens so left flowers breathe) */
+@keyframes gentle-sway {
+  0% {
+    transform: rotate(-1.6deg);
+  }
+  100% {
+    transform: rotate(1.8deg);
+  }
+}
+
+/* Centered Cozy Desk Container */
 .app-shell {
   position: relative;
   z-index: 1;
-  max-width: 1380px;
+  max-width: 1260px;
   margin: 0 auto;
-  padding: 0 1.75rem 2.25rem 10.5rem;
+  padding: 1.15rem 1.75rem 2.5rem 7.75rem;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
-/* Warm Stationery Header */
-.topbar {
+/* Cozy Café Teddy Header Banner */
+.cafe-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.35rem 0 1.1rem;
+  padding: 0.85rem 1.35rem;
+  margin-bottom: 1.15rem;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  flex-wrap: wrap;
 }
 
-.brand-group {
+.teddy-welcome {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.9rem;
+  min-width: 0;
 }
 
-.brand-mark {
-  width: 2.5rem;
-  height: 2.5rem;
+.teddy-avatar-btn {
+  width: 6.25rem;
+  height: 5.5rem;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-md);
-  background-color: var(--theme-blush);
-  border: 1.5px solid var(--theme-rose);
-  color: var(--theme-plum);
+  background-color: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.teddy-avatar-btn:hover {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.teddy-avatar-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .brand-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.375rem;
-  font-weight: 600;
+  font-size: 1.4rem;
+  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
-.brand-tagline {
-  margin: 0.1rem 0 0;
-  font-size: 0.8125rem;
+.teddy-bubble {
+  margin: 0.22rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-cream);
   color: var(--ink-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-.topbar-actions {
+.header-controls {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   position: relative;
+  flex-wrap: wrap;
 }
 
-/* Soft Tactile Buttons */
+/* Cozy Latte Pomodoro Study Timer Pill */
+.coffee-timer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.48rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.84375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.coffee-timer-btn:hover {
+  background-color: var(--bg-highlight);
+  border-color: var(--theme-rose);
+  transform: translateY(-1px);
+}
+
+.coffee-timer-btn.is-brewing {
+  background-color: var(--theme-blush);
+  border-color: var(--theme-rose);
+}
+
+/* Puffy Cute Pill Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.425rem;
-  padding: 0.55rem 1.05rem;
+  padding: 0.58rem 1.15rem;
   border-radius: var(--radius-pill);
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
+  font-family: var(--font-display);
   font-size: 0.875rem;
-  font-weight: 560;
+  font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
   text-decoration: none;
@@ -208,11 +274,11 @@ textarea {
   transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
               border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
               color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+              transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
 }
 
 .btn:active:not(:disabled) {
@@ -240,7 +306,7 @@ textarea {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-highlight);
   border-color: var(--theme-rose);
 }
 
@@ -250,7 +316,7 @@ textarea {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-cream);
   color: var(--ink-primary);
 }
 
@@ -264,7 +330,7 @@ textarea {
 }
 
 .btn-sm {
-  padding: 0.375rem 0.75rem;
+  padding: 0.38rem 0.8rem;
   font-size: 0.8125rem;
 }
 
@@ -277,7 +343,7 @@ textarea {
   background-color: var(--bg-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-menu);
-  padding: 0.8rem;
+  padding: 0.85rem;
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -290,7 +356,7 @@ textarea {
 
 .menu-section-label {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-muted);
   padding: 0.15rem 0.4rem;
 }
@@ -304,6 +370,7 @@ textarea {
   background-color: transparent;
   color: var(--ink-primary);
   font-size: 0.84375rem;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   display: flex;
@@ -313,7 +380,7 @@ textarea {
 }
 
 .menu-item:hover {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-highlight);
 }
 
 .menu-divider {
@@ -328,34 +395,35 @@ textarea {
   padding: 0 0.25rem;
 }
 
-/* Category Views & Search Toolbar */
+/* Notebook Divider Category Pills & Search Bar */
 .filter-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 1.125rem;
+  padding-bottom: 1.1rem;
   flex-wrap: wrap;
 }
 
 .category-tabs {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
 .tab-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.425rem;
-  padding: 0.475rem 0.95rem;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   background-color: var(--bg-surface);
   color: var(--ink-secondary);
-  font-size: 0.84375rem;
-  font-weight: 550;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
               border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -364,28 +432,33 @@ textarea {
 }
 
 .tab-pill:hover {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-highlight);
   border-color: var(--theme-blush);
   color: var(--ink-primary);
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
 }
 
 .tab-pill.is-active {
   background-color: var(--theme-blush);
   border-color: var(--theme-rose);
   color: var(--theme-plum);
-  font-weight: 640;
 }
 
 .tab-count {
+  padding: 0.05rem 0.42rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-cream);
   font-size: 0.75rem;
-  opacity: 0.85;
   font-variant-numeric: tabular-nums;
+}
+
+.tab-pill.is-active .tab-count {
+  background-color: var(--bg-surface);
 }
 
 .search-wrap {
   position: relative;
-  width: 290px;
+  width: 295px;
   max-width: 100%;
   display: flex;
   align-items: center;
@@ -393,69 +466,73 @@ textarea {
 
 .search-icon {
   position: absolute;
-  left: 0.85rem;
+  left: 0.9rem;
   color: var(--theme-rose);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 0.5rem 0.9rem 0.5rem 2.3rem;
+  padding: 0.52rem 0.95rem 0.52rem 2.35rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   background-color: var(--bg-surface);
+  font-weight: 600;
   transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .search-input::placeholder {
   color: var(--ink-muted);
+  font-weight: 500;
 }
 
 .search-input:hover {
   border-color: var(--theme-rose);
 }
 
-/* Two-Pane Notebook Workspace */
+/* Cozy Two-Pane Study Desk */
 .workspace {
   flex: 1;
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 350px minmax(0, 1fr);
   gap: 1.35rem;
   align-items: start;
 }
 
-/* Left Note List */
+/* Left Stack of Cute Note Cards */
 .list-panel {
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .entry-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .entry-item {
-  padding: 1.05rem 1.2rem;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 1.05rem 1.15rem;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.entry-item:last-child {
-  border-bottom: 0;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .entry-item:hover {
-  background-color: var(--bg-canvas);
+  transform: translateY(-2px);
+  border-color: var(--theme-blush);
 }
 
 .entry-item.is-selected {
-  background-color: var(--bg-ai-tint);
-  box-shadow: inset 0 0 0 1.5px var(--theme-rose);
+  background-color: var(--bg-highlight);
+  border-color: var(--theme-rose);
 }
 
 .entry-item-meta {
@@ -468,18 +545,19 @@ textarea {
 
 .entry-item-title {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 620;
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-size: 0.96875rem;
+  font-weight: 700;
+  line-height: 1.38;
   color: var(--ink-primary);
   overflow-wrap: break-word;
 }
 
 .entry-item-snippet {
-  margin: 0.3rem 0 0;
-  font-size: 0.8125rem;
+  margin: 0.32rem 0 0;
+  font-size: 0.825rem;
   color: var(--ink-secondary);
-  line-height: 1.45;
+  line-height: 1.48;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -490,10 +568,11 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.175rem 0.6rem;
+  padding: 0.18rem 0.65rem;
   border-radius: var(--radius-pill);
+  font-family: var(--font-display);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .cat-experiment {
@@ -514,23 +593,30 @@ textarea {
 .cat-fun {
   background-color: var(--cat-fun-bg);
   color: var(--cat-fun-ink);
-  border: 1px solid var(--theme-rose);
 }
 
 .page-tag {
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-cream);
   font-size: 0.75rem;
-  font-weight: 560;
+  font-weight: 700;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .empty-state {
-  padding: 3rem 1.5rem;
+  padding: 2.5rem 1.5rem;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   text-align: center;
 }
 
-.empty-blossom {
-  color: var(--theme-rose);
+.empty-teddy {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
   margin-bottom: 0.5rem;
 }
 
@@ -538,26 +624,42 @@ textarea {
   margin: 0 0 0.35rem;
   font-family: var(--font-display);
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .empty-copy {
   margin: 0 0 1.1rem;
-  font-size: 0.84375rem;
+  font-size: 0.875rem;
   color: var(--ink-secondary);
 }
 
-/* Right Notebook Reader Sheet */
+/* Right Cozy Journal Page Reader */
 .reader-panel {
+  position: relative;
   background-color: var(--bg-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: 1.65rem 1.75rem;
+  padding: 1.85rem 1.85rem 1.75rem;
   min-height: 540px;
 }
 
+/* Cute Pastel Washi-Tape Strip at Top Center of Journal Page */
+.reader-panel::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.2deg);
+  width: 112px;
+  height: 20px;
+  border-radius: 4px;
+  background-color: var(--theme-blush);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
 .reader-empty {
-  padding: 4.5rem 1.5rem;
+  padding: 4rem 1.5rem;
   text-align: center;
   color: var(--ink-secondary);
   font-size: 0.9375rem;
@@ -582,34 +684,40 @@ textarea {
 .location-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.22rem 0.65rem;
+  padding: 0.25rem 0.75rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-cream);
   color: var(--ink-primary);
-  font-size: 0.78125rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .reader-title {
   margin: 0 0 1.25rem;
   font-family: var(--font-display);
-  font-size: 1.4375rem;
-  font-weight: 600;
+  font-size: 1.45rem;
+  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.32;
   overflow-wrap: break-word;
 }
 
 .note-section {
-  margin-bottom: 1.1rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-desk);
+  border: 1.5px solid var(--border-subtle);
+  margin-bottom: 1rem;
 }
 
 .section-caption {
   margin: 0 0 0.35rem;
-  font-size: 0.78125rem;
-  font-weight: 600;
-  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -617,7 +725,7 @@ textarea {
 
 .note-prose {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 0.95rem;
   line-height: 1.62;
   color: var(--ink-primary);
   white-space: pre-wrap;
@@ -625,20 +733,20 @@ textarea {
 }
 
 .ai-box {
-  padding: 1rem 1.125rem;
+  padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
-  background-color: var(--bg-ai-tint);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-highlight);
+  border: 1.5px dashed var(--theme-rose);
   margin-bottom: 1.25rem;
 }
 
 .preview-wrap {
   margin-top: 1.35rem;
   padding-top: 1.15rem;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1.5px dashed var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.75rem;
 }
 
 .preview-controls {
@@ -653,25 +761,27 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8125rem;
+  font-size: 0.84375rem;
+  font-weight: 600;
   color: var(--ink-secondary);
 }
 
 .page-input {
-  width: 4.25rem;
-  padding: 0.3rem 0.5rem;
+  width: 4.35rem;
+  padding: 0.32rem 0.55rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   background-color: var(--bg-surface);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .pdf-frame {
   width: 100%;
   height: 500px;
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-cream);
 }
 
 .figure-stage {
@@ -693,20 +803,20 @@ textarea {
 .sheet-table-wrap {
   max-height: 360px;
   overflow: auto;
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
 
 .sheet-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: 0.825rem;
   font-variant-numeric: tabular-nums;
 }
 
 .sheet-table th,
 .sheet-table td {
-  padding: 0.45rem 0.65rem;
+  padding: 0.48rem 0.65rem;
   border-bottom: 1px solid var(--border-subtle);
   border-right: 1px solid var(--border-subtle);
   text-align: left;
@@ -714,14 +824,15 @@ textarea {
 }
 
 .sheet-table th {
-  background-color: var(--bg-subtle);
-  font-weight: 600;
+  background-color: var(--bg-cream);
+  font-family: var(--font-display);
+  font-weight: 700;
   color: var(--ink-secondary);
 }
 
 .sheet-row-num {
   color: var(--ink-muted);
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-desk);
   font-family: var(--font-mono);
   font-size: 0.75rem;
 }
@@ -729,17 +840,17 @@ textarea {
 .sheet-row-highlight td {
   background-color: var(--theme-blush);
   color: var(--theme-plum);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Focused Add / Edit Dialog */
+/* Cozy Add / Edit Modal */
 .entry-dialog {
   width: min(560px, calc(100% - 2rem));
   border: 0;
   border-radius: var(--radius-lg);
   background-color: var(--bg-surface);
   color: var(--ink-primary);
-  box-shadow: var(--shadow-sheet);
+  box-shadow: var(--shadow-float);
   padding: 0;
 }
 
@@ -758,8 +869,8 @@ textarea {
 .dialog-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.1875rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
 .dialog-body {
@@ -770,10 +881,10 @@ textarea {
 }
 
 .dropzone {
-  border: 1.5px dashed var(--theme-rose);
+  border: 2px dashed var(--theme-rose);
   border-radius: var(--radius-md);
-  background-color: var(--bg-canvas);
-  padding: 1.05rem;
+  background-color: var(--bg-desk);
+  padding: 1.1rem;
   text-align: center;
   cursor: pointer;
   transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -783,13 +894,14 @@ textarea {
 .dropzone:hover,
 .dropzone.is-dragover {
   border-color: var(--theme-plum);
-  background-color: var(--bg-ai-tint);
+  background-color: var(--bg-highlight);
 }
 
 .dropzone-title {
   display: block;
-  font-size: 0.90625rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
   margin-bottom: 0.2rem;
 }
 
@@ -804,12 +916,12 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.3rem 0.7rem;
+  padding: 0.32rem 0.75rem;
   background-color: var(--theme-blush);
   color: var(--theme-plum);
   border-radius: var(--radius-pill);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .selected-file-pill[hidden] {
@@ -823,13 +935,14 @@ textarea {
 }
 
 .cat-choice {
-  padding: 0.5rem 0.5rem;
+  padding: 0.52rem 0.5rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   background-color: var(--bg-surface);
   color: var(--ink-secondary);
+  font-family: var(--font-display);
   font-size: 0.8125rem;
-  font-weight: 560;
+  font-weight: 700;
   text-align: center;
   cursor: pointer;
   transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -838,14 +951,13 @@ textarea {
 }
 
 .cat-choice:hover {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-highlight);
 }
 
 .cat-choice.is-picked {
   background-color: var(--theme-blush);
   border-color: var(--theme-rose);
   color: var(--theme-plum);
-  font-weight: 650;
 }
 
 .field {
@@ -868,8 +980,9 @@ textarea {
 }
 
 .field-label {
+  font-family: var(--font-display);
   font-size: 0.8125rem;
-  font-weight: 580;
+  font-weight: 700;
   color: var(--ink-secondary);
 }
 
@@ -877,9 +990,9 @@ textarea {
 .textarea,
 .select {
   width: 100%;
-  padding: 0.525rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   background-color: var(--bg-surface);
   transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -897,11 +1010,11 @@ textarea {
 
 .textarea {
   resize: vertical;
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .ai-textarea {
-  background-color: var(--bg-ai-tint);
+  background-color: var(--bg-highlight);
 }
 
 .dialog-footer {
@@ -915,25 +1028,26 @@ textarea {
 
 .dialog-status {
   font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--ink-secondary);
 }
 
 .dialog-status.is-error {
   color: var(--ink-danger);
-  font-weight: 560;
 }
 
-/* Soft Petal Save Toast */
+/* Cozy Toast */
 .save-toast {
   position: fixed;
   right: 1.5rem;
   bottom: 1.5rem;
-  padding: 0.6rem 1.05rem;
+  padding: 0.65rem 1.15rem;
   border-radius: var(--radius-pill);
   background-color: var(--theme-plum);
   color: var(--ink-on-accent);
-  font-size: 0.84375rem;
-  font-weight: 560;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
   box-shadow: var(--shadow-menu);
   display: inline-flex;
   align-items: center;
@@ -951,22 +1065,20 @@ textarea {
   transform: translateY(0);
 }
 
-@media (max-width: 1120px) {
-  .floral-margin {
-    width: 135px;
-    opacity: 0.24;
+@media (max-width: 1080px) {
+  .hanging-coffee-decor {
+    width: 88px;
+    opacity: 0.4;
   }
 
   .app-shell {
-    padding: 0 1.25rem 2rem 1.25rem;
+    padding: 1rem 1.25rem 2rem 1.25rem;
   }
 }
 
-@media (max-width: 920px) {
-  .floral-margin {
-    width: 110px;
-    height: 260px;
-    opacity: 0.18;
+@media (max-width: 900px) {
+  .hanging-coffee-decor {
+    display: none;
   }
 
   .workspace {

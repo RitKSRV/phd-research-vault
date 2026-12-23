@@ -3,44 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Cozy PhD research notebook for papers, spreadsheets, figures, and discoveries." />
-  <title>LabNote Vault: Research and Literature Recall</title>
+  <meta name="description" content="Cozy café reading desk for saving papers, spreadsheets, notes, and discoveries." />
+  <title>Cozy Study Vault: Papers, Notes and Coffee</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Delicate Watercolor Flowers Along the Left Margin -->
-  <div class="floral-margin" aria-hidden="true">
-    <img src="./floral-left.png" alt="" />
+  <!-- Hanging Coffee Beans & Latte Charms on the Left -->
+  <div class="hanging-coffee-decor" aria-hidden="true">
+    <img src="./hanging-coffee.png" alt="" />
   </div>
 
   <div class="app-shell">
-    <!-- Cozy Minimal Header -->
-    <header class="topbar">
-      <div class="brand-group">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="2.3" />
-            <path d="M12 4.2a2.9 2.9 0 0 1 2.5 4.4A2.9 2.9 0 0 1 19 12a2.9 2.9 0 0 1-3.3 2.9 2.9 2.9 0 0 1-3.7 4.1 2.9 2.9 0 0 1-3.7-4.1A2.9 2.9 0 0 1 5 12a2.9 2.9 0 0 1 4.5-3.4A2.9 2.9 0 0 1 12 4.2Z" />
-          </svg>
-        </span>
+    <!-- Cozy Teddy & Coffee Header Card -->
+    <header class="cafe-header">
+      <div class="teddy-welcome">
+        <button type="button" id="teddyBtn" class="teddy-avatar-btn" title="Say hi to your study buddy">
+          <img src="./teddy-coffee.png" alt="Cute reading teddy bear holding a warm mug of coffee" />
+        </button>
         <div>
-          <h1 class="brand-title">LabNote Vault</h1>
-          <p class="brand-tagline">A cozy corner for papers, notes, and discoveries</p>
+          <h1 class="brand-title">Cozy Study Vault</h1>
+          <p id="teddySpeech" class="teddy-bubble">Grab a warm coffee and save your favorite reads</p>
         </div>
       </div>
 
-      <div class="topbar-actions">
+      <div class="header-controls">
+        <button type="button" id="coffeeTimerBtn" class="coffee-timer-btn tabular" title="Start or pause a 25-minute cozy coffee reading timer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          <span id="coffeeTimerLabel">25:00 Coffee focus</span>
+        </button>
+
         <button type="button" id="optionsMenuBtn" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="optionsMenu">
           Options
         </button>
+
         <button type="button" id="newEntryBtn" class="btn btn-primary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span>New note</span>
         </button>
 
-        <!-- Quiet Popover Menu for Backup, Sample Files & Optional Gemini Key -->
+        <!-- Quiet Popover Menu -->
         <div id="optionsMenu" class="options-menu" hidden>
-          <div class="menu-section-label">Vault data</div>
+          <div class="menu-section-label">Notebook data</div>
           <button type="button" id="exportBackupBtn" class="menu-item">Export backup (.json)</button>
           <button type="button" id="importBackupBtn" class="menu-item">Import backup</button>
           <button type="button" id="toggleSamplesBtn" class="menu-item">Clear sample entries</button>
@@ -48,9 +54,9 @@
 
           <div class="menu-divider"></div>
           <div class="menu-section-label">Sample files to test upload</div>
-          <a class="menu-item" href="./samples/Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf" download="Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf">20-page Drosophila PDF</a>
-          <a class="menu-item" href="./samples/Drosophila_F2_HDR_Survival_Matrix.xlsx" download="Drosophila_F2_HDR_Survival_Matrix.xlsx">F2 Survival Excel (.xlsx)</a>
-          <a class="menu-item" href="./samples/PCR_Genotyping_Gel_Fig3B.svg" download="PCR_Genotyping_Gel_Fig3B.svg">PCR Gel Image</a>
+          <a class="menu-item" href="./samples/Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf" download="Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf">Sample 20-page PDF</a>
+          <a class="menu-item" href="./samples/Drosophila_F2_HDR_Survival_Matrix.xlsx" download="Drosophila_F2_HDR_Survival_Matrix.xlsx">Sample Excel sheet (.xlsx)</a>
+          <a class="menu-item" href="./samples/PCR_Genotyping_Gel_Fig3B.svg" download="PCR_Genotyping_Gel_Fig3B.svg">Sample image figure</a>
 
           <div class="menu-divider"></div>
           <div class="menu-section-label">Optional Gemini AI key</div>
@@ -63,13 +69,13 @@
       </div>
     </header>
 
-    <!-- Single Clean Views & Search Bar -->
+    <!-- Category Views & Search Bar -->
     <div class="filter-bar">
       <nav id="categoryTabs" class="category-tabs" aria-label="Views by category"></nav>
 
       <div class="search-wrap">
-        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-        <label for="searchInput" class="sr-only">Search vault</label>
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <label for="searchInput" class="sr-only">Search notes</label>
         <input
           id="searchInput"
           class="search-input"
@@ -80,30 +86,25 @@
       </div>
     </div>
 
-    <!-- Clean Two-Pane Workspace -->
+    <!-- Cozy Two-Pane Study Desk -->
     <main class="workspace">
-      <section class="list-panel" aria-label="Entries">
+      <section class="list-panel" aria-label="Saved notes">
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <div class="empty-blossom" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="2.2" />
-              <path d="M12 4.2a2.9 2.9 0 0 1 2.5 4.4A2.9 2.9 0 0 1 19 12a2.9 2.9 0 0 1-3.3 2.9 2.9 2.9 0 0 1-3.7 4.1 2.9 2.9 0 0 1-3.7-4.1A2.9 2.9 0 0 1 5 12a2.9 2.9 0 0 1 4.5-3.4A2.9 2.9 0 0 1 12 4.2Z" />
-            </svg>
-          </div>
-          <h2 class="empty-title">Nothing planted here yet</h2>
-          <p class="empty-copy">Click New note to drop a paper, spreadsheet, figure, or link.</p>
+          <img class="empty-teddy" src="./teddy-coffee.png" alt="" />
+          <h2 class="empty-title">Your desk is nice and clear</h2>
+          <p class="empty-copy">Click New note whenever you spot a page or idea worth keeping.</p>
           <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first note</button>
         </div>
       </section>
 
-      <section id="readerPanel" class="reader-panel" aria-label="Entry details and document reader">
-        <div class="reader-empty">Pick any note on the left to read your takeaway and view the paper.</div>
+      <section id="readerPanel" class="reader-panel" aria-label="Note details and document reader">
+        <div class="reader-empty">Pick any note card on the left to read your takeaway and flip through the paper.</div>
       </section>
     </main>
   </div>
 
-  <!-- Focused Add / Edit Entry Sheet -->
+  <!-- Focused Add / Edit Note Modal -->
   <dialog id="entryDialog" class="entry-dialog" aria-labelledby="dialogTitle">
     <form id="entryForm">
       <div class="dialog-header">
@@ -112,12 +113,11 @@
       </div>
 
       <div class="dialog-body">
-        <!-- File Upload + Link -->
         <div id="uploadBlock" class="field">
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF, Excel, Word, or image">
             <input id="fileInput" type="file" hidden accept=".pdf,.xlsx,.xls,.csv,.tsv,.png,.jpg,.jpeg,.webp,.gif,.svg,.txt,.doc,.docx" />
-            <span class="dropzone-title">Drop PDF, Excel, or image here (or click to browse)</span>
-            <p class="dropzone-hint">Or paste a screenshot anywhere with Cmd+V</p>
+            <span class="dropzone-title">Drop a PDF, Excel sheet, or image here (or click to browse)</span>
+            <p class="dropzone-hint">You can also paste a screenshot with Cmd+V</p>
             <div id="selectedFilePill" class="selected-file-pill" hidden>
               <span id="selectedFileName"></span>
               <button type="button" id="clearFileBtn" class="btn btn-ghost btn-sm" style="padding:0.1rem 0.4rem;">×</button>
@@ -130,13 +130,11 @@
           <input id="sourceUrlInput" class="input" type="url" placeholder="https://…" />
         </div>
 
-        <!-- One-Tap Category Pills -->
         <div class="field">
           <span class="field-label">Category</span>
           <div id="categoryPicker" class="cat-picker" role="radiogroup" aria-label="Category"></div>
         </div>
 
-        <!-- Title & Page/Row -->
         <div class="field-row">
           <div class="field">
             <label class="field-label" for="titleInput">Title</label>
@@ -148,19 +146,17 @@
           </div>
         </div>
 
-        <!-- Manual Key Line / Note -->
         <div class="field">
           <label class="field-label" for="findingInput">Key line, data, or note</label>
           <textarea
             id="findingInput"
             class="textarea"
             rows="2"
-            placeholder="Write the exact line, concentration, or takeaway you want to remember…"
+            placeholder="Jot down the exact line or takeaway you want to remember…"
             required
           ></textarea>
         </div>
 
-        <!-- Separate AI-Generated Summary -->
         <div class="field">
           <div class="field-label-row">
             <label class="field-label" for="aiSummaryInput">AI-generated summary</label>
@@ -177,7 +173,7 @@
 
       <div class="dialog-footer">
         <span id="dialogStatus" class="dialog-status" role="status"></span>
-        <div class="topbar-actions">
+        <div class="header-controls">
           <button type="button" id="cancelDialogBtn" class="btn btn-ghost">Cancel</button>
           <button type="submit" id="saveEntryBtn" class="btn btn-primary">Save note</button>
         </div>
@@ -186,11 +182,10 @@
   </dialog>
 
   <div id="saveToast" class="save-toast" role="status" aria-live="polite">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="2" />
-      <path d="M12 4.5a2.8 2.8 0 0 1 2.4 4.2A2.8 2.8 0 0 1 18.8 12a2.8 2.8 0 0 1-3.2 2.8 2.8 2.8 0 0 1-3.6 3.9 2.8 2.8 0 0 1-3.6-3.9A2.8 2.8 0 0 1 5.2 12a2.8 2.8 0 0 1 4.4-3.3A2.8 2.8 0 0 1 12 4.5Z" />
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>
     </svg>
-    <span id="saveToastText">Saved to your vault</span>
+    <span id="saveToastText">Saved to your cozy vault</span>
   </div>
 
   <script type="module" src="./app.js"></script>

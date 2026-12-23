@@ -15,6 +15,14 @@ import {
   setSavedGeminiKey
 } from './summarizer.js';
 
+const TEDDY_QUOTES = [
+  'Grab a warm coffee and save your favorite reads',
+  'One cozy page at a time, you have got this!',
+  'Fresh latte brewed and ready for discoveries',
+  'Your best ideas live right here on your desk',
+  'Time for a sip of coffee and a quick stretch!'
+];
+
 const state = {
   entries: [],
   totalAll: 0,
@@ -28,10 +36,18 @@ const state = {
   editingId: null,
   pickedCategory: 'Experiment',
   pendingFile: null,
-  isAutoAiSummary: false
+  isAutoAiSummary: false,
+  quoteIdx: 0,
+  timerSeconds: 25 * 60,
+  timerRunning: false,
+  timerHandle: null
 };
 
 const els = {
+  teddyBtn: document.getElementById('teddyBtn'),
+  teddySpeech: document.getElementById('teddySpeech'),
+  coffeeTimerBtn: document.getElementById('coffeeTimerBtn'),
+  coffeeTimerLabel: document.getElementById('coffeeTimerLabel'),
   optionsMenuBtn: document.getElementById('optionsMenuBtn'),
   optionsMenu: document.getElementById('optionsMenu'),
   exportBackupBtn: document.getElementById('exportBackupBtn'),
@@ -101,18 +117,24 @@ function categoryClass(category) {
   }
 }
 
+// Cute non-laboratory stationery & café icons
 function categoryIconSvg(category) {
   switch (category) {
     case 'Experiment':
-      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.2a2 2 0 0 1-.5 1.3L5.6 15a3.2 3.2 0 0 0 2.4 5.3h8a3.2 3.2 0 0 0 2.4-5.3l-3.9-5.5a2 2 0 0 1-.5-1.3V3"/></svg>';
+      // Cute 4-point sparkle star
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg>';
     case 'Material':
-      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6.2C9.5 14.2 12 13 13 12"/></svg>';
+      // Cute bookmark ribbon
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z"/></svg>';
     case 'Literature':
-      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>';
+      // Cozy open storybook
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>';
     case 'Fun Purpose':
-      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 4.5a2.8 2.8 0 0 1 2.4 4.2A2.8 2.8 0 0 1 18.8 12a2.8 2.8 0 0 1-3.2 2.8 2.8 2.8 0 0 1-3.6 3.9 2.8 2.8 0 0 1-3.6-3.9A2.8 2.8 0 0 1 5.2 12a2.8 2.8 0 0 1 4.4-3.3A2.8 2.8 0 0 1 12 4.5Z"/></svg>';
+      // Cute heart
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>';
     default:
-      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
+      // Cozy coffee cup
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>';
   }
 }
 
@@ -125,6 +147,46 @@ function showToast(message) {
     els.saveToast.classList.remove('is-visible');
   }, 2400);
 }
+
+// Teddy Buddy & Cozy 25-Min Coffee Focus Timer
+els.teddyBtn.addEventListener('click', () => {
+  state.quoteIdx = (state.quoteIdx + 1) % TEDDY_QUOTES.length;
+  els.teddySpeech.textContent = TEDDY_QUOTES[state.quoteIdx];
+});
+
+function formatTimer(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+els.coffeeTimerBtn.addEventListener('click', () => {
+  if (state.timerRunning) {
+    clearInterval(state.timerHandle);
+    state.timerRunning = false;
+    els.coffeeTimerBtn.classList.remove('is-brewing');
+    els.coffeeTimerLabel.textContent = `${formatTimer(state.timerSeconds)} Paused`;
+  } else {
+    if (state.timerSeconds <= 0) state.timerSeconds = 25 * 60;
+    state.timerRunning = true;
+    els.coffeeTimerBtn.classList.add('is-brewing');
+    els.coffeeTimerLabel.textContent = `${formatTimer(state.timerSeconds)} Brewing…`;
+    state.timerHandle = setInterval(() => {
+      state.timerSeconds = Math.max(0, state.timerSeconds - 1);
+      if (state.timerSeconds === 0) {
+        clearInterval(state.timerHandle);
+        state.timerRunning = false;
+        els.coffeeTimerBtn.classList.remove('is-brewing');
+        els.coffeeTimerLabel.textContent = '25:00 Coffee break!';
+        els.teddySpeech.textContent = '25 minutes done! Time for a fresh coffee refill!';
+        showToast('Coffee focus session complete!');
+        state.timerSeconds = 25 * 60;
+      } else {
+        els.coffeeTimerLabel.textContent = `${formatTimer(state.timerSeconds)} Brewing…`;
+      }
+    }, 1000);
+  }
+});
 
 function extractRowNumber(locationRef) {
   if (!locationRef) return null;
@@ -213,7 +275,7 @@ function buildPreviewHtml(entry) {
             <input id="pdfPageJumpInput" class="page-input" type="number" min="1" max="2000" value="${pageNum}" />
             <button type="button" id="pdfPageJumpBtn" class="btn btn-secondary btn-sm">Go</button>
           </div>
-          <div class="topbar-actions">
+          <div class="header-controls">
             ${entry.source_url ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(entry.source_url)}" target="_blank" rel="noopener">Web link</a>` : ''}
             <a class="btn btn-secondary btn-sm" href="${escapeHtml(pdfSrc)}" target="_blank" rel="noopener">Open full PDF</a>
           </div>
@@ -285,13 +347,13 @@ function buildPreviewHtml(entry) {
   }
   if (!links.length) return '';
 
-  return `<div class="preview-wrap"><div class="topbar-actions">${links.join('')}</div></div>`;
+  return `<div class="preview-wrap"><div class="header-controls">${links.join('')}</div></div>`;
 }
 
 function renderReader() {
   const entry = state.entries.find((e) => e.id === state.selectedId);
   if (!entry) {
-    els.readerPanel.innerHTML = `<div class="reader-empty">Pick any note on the left to read your takeaway and view the paper.</div>`;
+    els.readerPanel.innerHTML = `<div class="reader-empty">Pick any note card on the left to read your takeaway and flip through the paper.</div>`;
     return;
   }
 
@@ -299,12 +361,12 @@ function renderReader() {
     <div class="reader-topbar">
       <div class="reader-badges">
         <label for="quickCategorySelect" class="sr-only">Category</label>
-        <select id="quickCategorySelect" class="select" style="width:auto; padding:0.25rem 0.65rem; border-radius:999px; font-size:0.8125rem; font-weight:600;">
+        <select id="quickCategorySelect" class="select" style="width:auto; padding:0.28rem 0.75rem; border-radius:999px; font-size:0.8125rem; font-weight:700;">
           ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${entry.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
         </select>
         ${entry.location_ref ? `<span class="location-pill">${escapeHtml(entry.location_ref)}</span>` : ''}
       </div>
-      <div class="topbar-actions">
+      <div class="header-controls">
         <button type="button" id="editEntryBtn" class="btn btn-ghost btn-sm">Edit</button>
         <button type="button" id="deleteEntryBtn" class="btn btn-danger-ghost btn-sm">Delete</button>
       </div>
@@ -344,7 +406,7 @@ async function runAiSummarize(force = false) {
   if (!force && currentAi && !state.isAutoAiSummary) return;
 
   els.dialogStatus.classList.remove('is-error');
-  els.dialogStatus.textContent = 'Generating AI summary…';
+  els.dialogStatus.textContent = 'Brewing AI summary…';
   els.regenerateAiBtn.disabled = true;
   try {
     const { summary, suggestedTitle } = await generateAiFileSummary(file, els.locationInput.value.trim());
@@ -357,7 +419,7 @@ async function runAiSummarize(force = false) {
       els.titleInput.value = suggestedTitle;
       els.titleInput.dataset.autoTitle = '1';
     }
-    els.dialogStatus.textContent = 'AI summary ready.';
+    els.dialogStatus.textContent = 'AI summary ready!';
   } catch {
     els.dialogStatus.textContent = '';
   } finally {
@@ -527,7 +589,7 @@ els.entryForm.addEventListener('submit', async (e) => {
         ai_summary: els.aiSummaryInput.value.trim(),
         category: state.pickedCategory
       });
-      showToast('Note updated');
+      showToast('Note updated!');
     } else {
       const created = await createEntry(
         {
@@ -541,7 +603,8 @@ els.entryForm.addEventListener('submit', async (e) => {
         state.pendingFile
       );
       state.selectedId = created.id;
-      showToast('Planted in your vault');
+      els.teddySpeech.textContent = 'Yay! Fresh note tucked safely on your desk!';
+      showToast('Saved to your cozy vault!');
     }
 
     els.entryDialog.close();
@@ -670,7 +733,7 @@ els.exportBackupBtn.addEventListener('click', async () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `labnote-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `cozy-study-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   els.optionsMenu.hidden = true;
