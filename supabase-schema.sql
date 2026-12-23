@@ -14,11 +14,8 @@ create table if not exists public.research_entries (
   location_ref text default '',
   page_number integer,
   finding text not null,
-  usage_note text default '',
-  experiment text default '',
-  organism text default '',
   topic text default '',
-  status text not null default 'To Try' check (status in ('To Try', 'Active Experiment', 'Verified', 'Reference')),
+  category text not null default 'Experiment' check (category in ('Experiment', 'Material', 'Literature', 'Fun Purpose')),
   pinned boolean not null default false,
   is_sample boolean not null default false,
   preview_json jsonb,
@@ -26,9 +23,8 @@ create table if not exists public.research_entries (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists idx_entries_experiment on public.research_entries(experiment);
-create index if not exists idx_entries_organism on public.research_entries(organism);
-create index if not exists idx_entries_status on public.research_entries(status);
+create index if not exists idx_entries_category on public.research_entries(category);
+create index if not exists idx_entries_topic on public.research_entries(topic);
 
 alter table public.research_entries enable row level security;
 

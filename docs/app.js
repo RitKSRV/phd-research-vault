@@ -1,4 +1,5 @@
 import {
+  CATEGORIES,
   queryEntries,
   createEntry,
   updateEntry,
@@ -12,20 +13,17 @@ import {
 const state = {
   entries: [],
   totalAll: 0,
+  pinnedCount: 0,
   hasSamples: false,
+  categoryCounts: {},
   facets: {
-    experiments: [],
-    organisms: [],
     topics: [],
-    statuses: [],
     sourceTypes: []
   },
   filters: {
     q: '',
-    experiment: '',
-    organism: '',
+    category: '',
     topic: '',
-    status: '',
     source_type: '',
     pinned: false
   },
@@ -50,20 +48,13 @@ const els = {
   titleInput: document.getElementById('titleInput'),
   locationInput: document.getElementById('locationInput'),
   findingInput: document.getElementById('findingInput'),
-  usageInput: document.getElementById('usageInput'),
-  experimentInput: document.getElementById('experimentInput'),
-  organismInput: document.getElementById('organismInput'),
+  categorySelect: document.getElementById('categorySelect'),
   topicInput: document.getElementById('topicInput'),
-  statusSelect: document.getElementById('statusSelect'),
-  experimentSuggestions: document.getElementById('experimentSuggestions'),
-  organismSuggestions: document.getElementById('organismSuggestions'),
   topicSuggestions: document.getElementById('topicSuggestions'),
   formStatus: document.getElementById('formStatus'),
   saveEntryBtn: document.getElementById('saveEntryBtn'),
   facetRail: document.getElementById('facetRail'),
   quickViewsGroup: document.getElementById('quickViewsGroup'),
-  experimentsFacetGroup: document.getElementById('experimentsFacetGroup'),
-  organismsFacetGroup: document.getElementById('organismsFacetGroup'),
   topicsFacetGroup: document.getElementById('topicsFacetGroup'),
   formatsFacetGroup: document.getElementById('formatsFacetGroup'),
   railFooter: document.getElementById('railFooter'),
@@ -129,16 +120,18 @@ function sourceIconSvg(type) {
   }
 }
 
-function statusClass(status) {
-  switch (status) {
-    case 'To Try':
-      return 'status-to-try';
-    case 'Active Experiment':
-      return 'status-active';
-    case 'Verified':
-      return 'status-verified';
+function categoryClass(category) {
+  switch (category) {
+    case 'Experiment':
+      return 'cat-experiment';
+    case 'Material':
+      return 'cat-material';
+    case 'Literature':
+      return 'cat-literature';
+    case 'Fun Purpose':
+      return 'cat-fun';
     default:
-      return 'status-reference';
+      return 'cat-experiment';
   }
 }
 
@@ -153,7 +146,9 @@ async function loadEntries(preserveSelection = true) {
 
   state.entries = data.entries || [];
   state.totalAll = data.totalAll || 0;
+  state.pinnedCount = data.pinnedCount || 0;
   state.hasSamples = Boolean(data.hasSamples);
+  state.categoryCounts = data.categoryCounts || {};
   state.facets = data.facets || state.facets;
 
   if (!preserveSelection || !state.entries.some((e) => e.id === state.selectedId)) {
@@ -167,43 +162,39 @@ async function loadEntries(preserveSelection = true) {
 }
 
 function renderAutocompleteLists() {
-  const fill = (el, items) => {
-    el.innerHTML = items.map((i) => `<option value="${escapeHtml(i.value)}"></option>`).join('');
-  };
-  fill(els.experimentSuggestions, state.facets.experiments || []);
-  fill(els.organismSuggestions, state.facets.organisms || []);
-  fill(els.topicSuggestions, state.facets.topics || []);
+  els.topicSuggestions.innerHTML = (state.facets.topics || [])
+    .map((i) => `<option value="${escapeHtml(i.value)}"></option>`)
+    .join('');
 }
 
 function renderFacets() {
-  const toTryCount = (state.facets.statuses || []).find((s) => s.value === 'To Try')?.count || 0;
-  const activeCount = (state.facets.statuses || []).find((s) => s.value === 'Active Experiment')?.count || 0;
-
   const allClear =
-    !state.filters.status &&
+    !state.filters.category &&
     !state.filters.pinned &&
-    !state.filters.experiment &&
-    !state.filters.organism &&
     !state.filters.topic &&
     !state.filters.source_type;
+
+  const categoryButtons = CATEGORIES.map((cat) => {
+    const cnt = state.categoryCounts[cat] ?? 0;
+    const active = state.filters.category === cat && !state.filters.pinned;
+    return `
+      <button type="button" class="facet-btn ${active ? 'is-active' : ''}" data-facet="category" data-val="${escapeHtml(cat)}">
+        <span class="facet-name">${escapeHtml(cat)}</span>
+        <span class="facet-count">${cnt}</span>
+      </button>
+    `;
+  }).join('');
 
   els.quickViewsGroup.innerHTML = `
     <h3 class="facet-heading">Views</h3>
     <button type="button" class="facet-btn ${allClear ? 'is-active' : ''}" data-action="clear-all">
-      <span class="facet-name">All findings</span>
+      <span class="facet-name">All entries</span>
       <span class="facet-count">${state.totalAll}</span>
     </button>
-    <button type="button" class="facet-btn ${state.filters.status === 'To Try' ? 'is-active' : ''}" data-facet="status" data-val="To Try">
-      <span class="facet-name">To try in lab</span>
-      <span class="facet-count">${toTryCount}</span>
-    </button>
-    <button type="button" class="facet-btn ${state.filters.status === 'Active Experiment' ? 'is-active' : ''}" data-facet="status" data-val="Active Experiment">
-      <span class="facet-name">Active experiments</span>
-      <span class="facet-count">${activeCount}</span>
-    </button>
+    ${categoryButtons}
     <button type="button" class="facet-btn ${state.filters.pinned ? 'is-active' : ''}" data-action="toggle-pinned">
       <span class="facet-name">Pinned</span>
-      <span class="facet-count">★</span>
+      <span class="facet-count">${state.pinnedCount}</span>
     </button>
   `;
 
@@ -231,8 +222,6 @@ function renderFacets() {
     `;
   };
 
-  renderFacetSection(els.experimentsFacetGroup, 'Experiments', 'experiment', state.facets.experiments);
-  renderFacetSection(els.organismsFacetGroup, 'Organism or target', 'organism', state.facets.organisms);
   renderFacetSection(els.topicsFacetGroup, 'Topic or method', 'topic', state.facets.topics);
   renderFacetSection(els.formatsFacetGroup, 'Source format', 'source_type', state.facets.sourceTypes, sourceTypeLabel);
 
@@ -245,7 +234,7 @@ function renderFacets() {
 
   if (state.hasSamples) {
     els.railFooter.innerHTML = `
-      <div>Stored in browser IndexedDB. Includes 4 sample Drosophila entries for testing.</div>
+      <div>Stored in browser IndexedDB. Includes 4 sample entries across categories.</div>
       <button type="button" id="clearSamplesBtn" class="btn btn-secondary btn-sm">Clear sample entries</button>
       ${backupControls}
     `;
@@ -262,8 +251,8 @@ function renderFeed() {
   const count = state.entries.length;
   els.feedSummary.textContent =
     count === state.totalAll
-      ? `${count} ${count === 1 ? 'finding' : 'findings'} in vault`
-      : `Showing ${count} of ${state.totalAll} findings`;
+      ? `${count} ${count === 1 ? 'entry' : 'entries'} in vault`
+      : `Showing ${count} of ${state.totalAll} entries`;
 
   const chips = [];
   const pushChip = (key, label) => {
@@ -272,10 +261,8 @@ function renderFeed() {
     );
   };
   if (state.filters.q) pushChip('q', `Search: "${state.filters.q}"`);
-  if (state.filters.experiment) pushChip('experiment', state.filters.experiment);
-  if (state.filters.organism) pushChip('organism', state.filters.organism);
+  if (state.filters.category) pushChip('category', state.filters.category);
   if (state.filters.topic) pushChip('topic', state.filters.topic);
-  if (state.filters.status) pushChip('status', state.filters.status);
   if (state.filters.source_type) pushChip('source_type', sourceTypeLabel(state.filters.source_type));
   if (state.filters.pinned) pushChip('pinned', 'Pinned only');
 
@@ -291,6 +278,7 @@ function renderFeed() {
   els.entryList.innerHTML = state.entries
     .map((entry) => {
       const isSelected = entry.id === state.selectedId;
+      const hasTags = Boolean(entry.topic || entry.is_sample);
       return `
         <li class="entry-row ${isSelected ? 'is-selected' : ''}" data-entry-id="${escapeHtml(entry.id)}" tabindex="0">
           <div class="entry-top">
@@ -298,17 +286,18 @@ function renderFeed() {
               <span class="source-badge">${sourceIconSvg(entry.source_type)} ${escapeHtml(sourceTypeLabel(entry.source_type))}</span>
               ${entry.location_ref ? `<span class="location-badge">${escapeHtml(entry.location_ref)}</span>` : ''}
             </div>
-            <span class="status-pill ${statusClass(entry.status)}">${escapeHtml(entry.status)}</span>
+            <span class="category-pill ${categoryClass(entry.category)}">${escapeHtml(entry.category)}</span>
           </div>
           <h3 class="entry-title">${entry.pinned ? '★ ' : ''}${escapeHtml(entry.title)}</h3>
           <p class="entry-finding">${escapeHtml(entry.finding)}</p>
-          ${entry.usage_note ? `<p class="entry-usage"><strong>Lab use:</strong> ${escapeHtml(entry.usage_note)}</p>` : ''}
-          <div class="entry-tags">
-            ${entry.experiment ? `<span class="tag">${escapeHtml(entry.experiment)}</span>` : ''}
-            ${entry.organism ? `<span class="tag">${escapeHtml(entry.organism)}</span>` : ''}
-            ${entry.topic ? `<span class="tag">${escapeHtml(entry.topic)}</span>` : ''}
-            ${entry.is_sample ? `<span class="tag">Sample</span>` : ''}
-          </div>
+          ${
+            hasTags
+              ? `<div class="entry-tags">
+                  ${entry.topic ? `<span class="tag">${escapeHtml(entry.topic)}</span>` : ''}
+                  ${entry.is_sample ? `<span class="tag">Sample</span>` : ''}
+                </div>`
+              : ''
+          }
         </li>
       `;
     })
@@ -419,7 +408,7 @@ function buildPreviewHtml(entry) {
 function renderInspector() {
   const entry = state.entries.find((e) => e.id === state.selectedId);
   if (!entry) {
-    els.inspectorContent.innerHTML = `<div class="inspector-empty">Select any research finding to read notes, jump straight to the saved PDF page, or inspect spreadsheet rows.</div>`;
+    els.inspectorContent.innerHTML = `<div class="inspector-empty">Select any entry to read notes, jump straight to the saved PDF page, or inspect spreadsheet rows.</div>`;
     return;
   }
 
@@ -447,35 +436,19 @@ function renderInspector() {
           </div>
         </div>
         <div class="field">
-          <label class="field-label" for="editFinding">Key line or data found</label>
+          <label class="field-label" for="editFinding">Key line, data, or note</label>
           <textarea id="editFinding" class="textarea" rows="3" required>${escapeHtml(entry.finding)}</textarea>
         </div>
-        <div class="field">
-          <label class="field-label" for="editUsage">Future experiment use</label>
-          <textarea id="editUsage" class="textarea" rows="2">${escapeHtml(entry.usage_note)}</textarea>
-        </div>
         <div class="field-row">
           <div class="field">
-            <label class="field-label" for="editExperiment">Experiment</label>
-            <input id="editExperiment" class="input" type="text" list="experimentSuggestions" value="${escapeHtml(entry.experiment)}" />
+            <label class="field-label" for="editCategory">Category</label>
+            <select id="editCategory" class="select">
+              ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${entry.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+            </select>
           </div>
-          <div class="field">
-            <label class="field-label" for="editOrganism">Organism / target</label>
-            <input id="editOrganism" class="input" type="text" list="organismSuggestions" value="${escapeHtml(entry.organism)}" />
-          </div>
-        </div>
-        <div class="field-row">
           <div class="field">
             <label class="field-label" for="editTopic">Topic / method</label>
             <input id="editTopic" class="input" type="text" list="topicSuggestions" value="${escapeHtml(entry.topic)}" />
-          </div>
-          <div class="field">
-            <label class="field-label" for="editStatus">Status</label>
-            <select id="editStatus" class="select">
-              ${['To Try', 'Active Experiment', 'Verified', 'Reference']
-                .map((s) => `<option value="${s}" ${entry.status === s ? 'selected' : ''}>${s}</option>`)
-                .join('')}
-            </select>
           </div>
         </div>
         <div class="topbar-actions">
@@ -495,13 +468,11 @@ function renderInspector() {
           ${entry.location_ref ? `<span class="location-badge">${escapeHtml(entry.location_ref)}</span>` : ''}
         </div>
         <div class="topbar-actions">
-          <label for="quickStatusSelect" class="sr-only">Update status</label>
-          <select id="quickStatusSelect" class="select" style="width: auto; padding: 0.3rem 0.55rem; font-size: 0.8125rem;">
-            ${['To Try', 'Active Experiment', 'Verified', 'Reference']
-              .map((s) => `<option value="${s}" ${entry.status === s ? 'selected' : ''}>${s}</option>`)
-              .join('')}
+          <label for="quickCategorySelect" class="sr-only">Update category</label>
+          <select id="quickCategorySelect" class="select" style="width: auto; padding: 0.3rem 0.55rem; font-size: 0.8125rem;">
+            ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${entry.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
           </select>
-          <button type="button" id="pinEntryBtn" class="btn btn-secondary btn-sm" title="Pin finding">
+          <button type="button" id="pinEntryBtn" class="btn btn-secondary btn-sm" title="Pin entry">
             ${entry.pinned ? '★ Pinned' : '☆ Pin'}
           </button>
           <button type="button" id="editEntryBtn" class="btn btn-secondary btn-sm">Edit</button>
@@ -513,27 +484,14 @@ function renderInspector() {
 
     <div class="inspector-body">
       <div class="detail-block">
-        <p class="detail-label">Key line or data recorded</p>
+        <p class="detail-label">Key line, data, or note</p>
         <p class="detail-text">${escapeHtml(entry.finding)}</p>
       </div>
 
-      ${
-        entry.usage_note
-          ? `<div class="detail-block">
-              <p class="detail-label">How to use in experiment</p>
-              <p class="detail-text">${escapeHtml(entry.usage_note)}</p>
-            </div>`
-          : ''
-      }
-
       <div class="meta-grid">
         <div class="meta-cell">
-          <div class="meta-cell-label">Experiment</div>
-          <div class="meta-cell-val">${escapeHtml(entry.experiment || 'Unassigned')}</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-cell-label">Organism / target</div>
-          <div class="meta-cell-val">${escapeHtml(entry.organism || 'Unassigned')}</div>
+          <div class="meta-cell-label">Category</div>
+          <div class="meta-cell-val">${escapeHtml(entry.category)}</div>
         </div>
         <div class="meta-cell">
           <div class="meta-cell-label">Topic / method</div>
@@ -657,11 +615,8 @@ els.captureForm.addEventListener('submit', async (e) => {
         source_url: els.sourceUrlInput.value.trim(),
         location_ref: els.locationInput.value.trim(),
         finding: els.findingInput.value.trim(),
-        usage_note: els.usageInput.value.trim(),
-        experiment: els.experimentInput.value.trim(),
-        organism: els.organismInput.value.trim(),
-        topic: els.topicInput.value.trim(),
-        status: els.statusSelect.value
+        category: els.categorySelect.value,
+        topic: els.topicInput.value.trim()
       },
       state.pendingFile
     );
@@ -729,12 +684,14 @@ els.facetRail.addEventListener('click', async (e) => {
 
   const action = btn.dataset.action;
   if (action === 'clear-all') {
-    state.filters = { q: state.filters.q, experiment: '', organism: '', topic: '', status: '', source_type: '', pinned: false };
+    state.filters = { q: state.filters.q, category: '', topic: '', source_type: '', pinned: false };
   } else if (action === 'toggle-pinned') {
     state.filters.pinned = !state.filters.pinned;
+    if (state.filters.pinned) state.filters.category = '';
   } else {
     const key = btn.dataset.facet;
     const val = btn.dataset.val;
+    if (key === 'category') state.filters.pinned = false;
     state.filters[key] = state.filters[key] === val ? '' : val;
   }
   await loadEntries(false);
@@ -773,7 +730,7 @@ els.activeFilters.addEventListener('click', (e) => {
 });
 
 els.resetFiltersBtn.addEventListener('click', () => {
-  state.filters = { q: '', experiment: '', organism: '', topic: '', status: '', source_type: '', pinned: false };
+  state.filters = { q: '', category: '', topic: '', source_type: '', pinned: false };
   els.searchInput.value = '';
   loadEntries(false);
 });
@@ -845,10 +802,10 @@ els.inspectorContent.addEventListener('click', async (e) => {
 });
 
 els.inspectorContent.addEventListener('change', async (e) => {
-  if (e.target.id === 'quickStatusSelect') {
+  if (e.target.id === 'quickCategorySelect') {
     const entry = state.entries.find((item) => item.id === state.selectedId);
     if (!entry) return;
-    await updateEntry(entry.id, { status: e.target.value });
+    await updateEntry(entry.id, { category: e.target.value });
     await loadEntries(true);
   }
 });
@@ -864,11 +821,8 @@ els.inspectorContent.addEventListener('submit', async (e) => {
     location_ref: document.getElementById('editLocation').value.trim(),
     source_url: document.getElementById('editUrl').value.trim(),
     finding: document.getElementById('editFinding').value.trim(),
-    usage_note: document.getElementById('editUsage').value.trim(),
-    experiment: document.getElementById('editExperiment').value.trim(),
-    organism: document.getElementById('editOrganism').value.trim(),
-    topic: document.getElementById('editTopic').value.trim(),
-    status: document.getElementById('editStatus').value
+    category: document.getElementById('editCategory').value,
+    topic: document.getElementById('editTopic').value.trim()
   });
   state.editingId = null;
   await loadEntries(true);

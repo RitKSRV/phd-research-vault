@@ -5,6 +5,9 @@ const DB_NAME = 'labnote_vault_db';
 const DB_VERSION = 1;
 const STORE_ENTRIES = 'entries';
 const META_SEEDED_KEY = 'labnote_vault_seeded_v1';
+const META_SCHEMA_V2_KEY = 'labnote_vault_categories_v2';
+
+export const CATEGORIES = ['Experiment', 'Material', 'Literature', 'Fun Purpose'];
 
 const SAMPLE_SHEET_ROWS = [
   ['Cross_ID', 'Genotype_Line', 'Donor_ng_uL', 'Temp_C', 'G0_Fertile', 'HDR_Positive_Pct', 'Lab_Notes'],
@@ -45,6 +48,22 @@ function getAllRecords(db) {
     req.onsuccess = () => resolve(req.result || []);
     req.onerror = () => reject(req.error);
   });
+}
+
+export function normalizeCategory(rawCategory, legacyStatus) {
+  if (CATEGORIES.includes(rawCategory)) return rawCategory;
+  if (CATEGORIES.includes(legacyStatus)) return legacyStatus;
+  switch (legacyStatus) {
+    case 'To Try':
+    case 'Active Experiment':
+      return 'Experiment';
+    case 'Verified':
+      return 'Material';
+    case 'Reference':
+      return 'Literature';
+    default:
+      return 'Experiment';
+  }
 }
 
 export function extractPageNumber(locationRef) {
@@ -282,13 +301,30 @@ function buildSeedSamples() {
       page_number: 19,
       finding:
         'Co-injecting ssODN donor at 100 ng/uL with gRNA plasmid (100 ng/uL) into vasa-Cas9 embryos yielded 22.4% germline HDR transmission when recovered at 25 C under halocarbon oil 27.',
-      usage_note:
-        'Use this exact 100 ng/uL ssODN concentration and 25 C recovery (avoid 18 C cold shock) for next month’s F0 knock-in injections.',
-      experiment: 'CRISPR HDR Knock-in',
-      organism: 'Drosophila melanogaster',
       topic: 'Embryo Microinjection',
-      status: 'To Try',
+      category: 'Experiment',
       pinned: true,
+      is_sample: true,
+      preview: null,
+      created_at: now,
+      updated_at: now
+    },
+    {
+      id: 'sample-squish-pcr-url',
+      title: 'Single-Fly Squish Buffer & Proteinase K Stock Recipe (PMC4506758)',
+      source_type: 'url',
+      source_url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4506758/',
+      file_name: '',
+      static_file_url: '',
+      file_mime: '',
+      file_size: 0,
+      location_ref: 'Section 2.4, Step 3',
+      page_number: null,
+      finding:
+        'Single-fly homogenate in 50 uL squishing buffer (10 mM Tris-HCl pH 8.2, 1 mM EDTA, 25 mM NaCl, 200 ug/mL Proteinase K): 37 C for 30 min, then 95 C for 2 min to inactivate Proteinase K.',
+      topic: 'Buffer & Reagents',
+      category: 'Material',
+      pinned: false,
       is_sample: true,
       preview: null,
       created_at: now,
@@ -307,12 +343,8 @@ function buildSeedSamples() {
       page_number: null,
       finding:
         'lig4[169] NHEJ-deficient background at 100 ng/uL ssODN increased HDR-positive progeny to 31.8% without the embryo toxicity seen at 250 ng/uL.',
-      usage_note:
-        'Filter this before setting up F2 crosses if wild-type vasa-Cas9 knock-in efficiency drops below 15%.',
-      experiment: 'CRISPR HDR Knock-in',
-      organism: 'Drosophila (lig4 mutant)',
       topic: 'Dosage & Survival Sheet',
-      status: 'Active Experiment',
+      category: 'Literature',
       pinned: true,
       is_sample: true,
       preview: { sheetName: 'F2_HDR_Assay', rows: SAMPLE_SHEET_ROWS },
@@ -320,32 +352,8 @@ function buildSeedSamples() {
       updated_at: now
     },
     {
-      id: 'sample-squish-pcr-url',
-      title: 'CRISPR-Cas9 Genome Editing in Drosophila: Single-Fly Squish PCR Protocol',
-      source_type: 'url',
-      source_url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4506758/',
-      file_name: '',
-      static_file_url: '',
-      file_mime: '',
-      file_size: 0,
-      location_ref: 'Section 2.4, Step 3',
-      page_number: null,
-      finding:
-        'Single-fly homogenate in 50 uL squishing buffer (10 mM Tris-HCl pH 8.2, 1 mM EDTA, 25 mM NaCl, 200 ug/mL Proteinase K): 37 C for 30 min, then 95 C for 2 min to inactivate Proteinase K.',
-      usage_note: 'Quick wing-clip or single-fly screening recipe before discarding negative F1 balancer vials.',
-      experiment: 'F1 Genotyping PCR',
-      organism: 'Drosophila melanogaster',
-      topic: 'DNA Extraction Protocol',
-      status: 'Verified',
-      pinned: false,
-      is_sample: true,
-      preview: null,
-      created_at: now,
-      updated_at: now
-    },
-    {
       id: 'sample-pcr-gel-fig3b',
-      title: 'Agarose Gel Verification of 618 bp HDR Knock-in Amplicon',
+      title: 'Cleanest Single-Fly 618 bp Gel Bands for Lab Group Slide Deck',
       source_type: 'image',
       source_url: '',
       file_name: 'PCR_Genotyping_Gel_Fig3B.svg',
@@ -355,12 +363,9 @@ function buildSeedSamples() {
       location_ref: 'Fig. 3B, Lanes 4 to 5',
       page_number: null,
       finding:
-        '2% TAE agarose gel at 110V for 35 min cleanly resolves the 618 bp HDR knock-in band from the 420 bp wild-type allele without non-specific primer dimers.',
-      usage_note: 'Reference gel running conditions when confirming homozygous F2 lines.',
-      experiment: 'F1 Genotyping PCR',
-      organism: 'Genomic DNA',
-      topic: 'Gel Electrophoresis',
-      status: 'Reference',
+        '2% TAE agarose gel at 110V for 35 min cleanly resolved the 618 bp HDR knock-in band from the 420 bp wild-type allele with zero primer dimers.',
+      topic: 'Gel Photography',
+      category: 'Fun Purpose',
       pinned: false,
       is_sample: true,
       preview: null,
@@ -372,21 +377,28 @@ function buildSeedSamples() {
 
 const activeObjectUrls = new Map();
 
-function hydrateFileUrl(record) {
+function hydrateRecord(record) {
+  const category = normalizeCategory(record.category, record.status);
+  let fileUrl = record.static_file_url || '';
   if (record.file_blob instanceof Blob) {
     let url = activeObjectUrls.get(record.id);
     if (!url) {
       url = URL.createObjectURL(record.file_blob);
       activeObjectUrls.set(record.id, url);
     }
-    return { ...record, file_url: url };
+    fileUrl = url;
   }
-  return { ...record, file_url: record.static_file_url || '' };
+  return {
+    ...record,
+    category,
+    file_url: fileUrl
+  };
 }
 
 export async function ensureVaultReady() {
   const db = await openVaultDb();
   const existing = await getAllRecords(db);
+
   if (existing.length === 0 && !localStorage.getItem(META_SEEDED_KEY)) {
     const tx = db.transaction(STORE_ENTRIES, 'readwrite');
     const store = tx.objectStore(STORE_ENTRIES);
@@ -395,16 +407,42 @@ export async function ensureVaultReady() {
     }
     await txPromise(tx);
     localStorage.setItem(META_SEEDED_KEY, '1');
+    localStorage.setItem(META_SCHEMA_V2_KEY, '1');
+  } else if (!localStorage.getItem(META_SCHEMA_V2_KEY)) {
+    // Migrate existing v1 IndexedDB entries to v2 categories and prune removed fields
+    const freshSamplesById = new Map(buildSeedSamples().map((s) => [s.id, s]));
+    const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+    const store = tx.objectStore(STORE_ENTRIES);
+
+    for (const item of existing) {
+      if (item.is_sample && freshSamplesById.has(item.id)) {
+        store.put(freshSamplesById.get(item.id));
+      } else {
+        const migrated = {
+          ...item,
+          category: normalizeCategory(item.category, item.status)
+        };
+        delete migrated.status;
+        delete migrated.usage_note;
+        delete migrated.experiment;
+        delete migrated.organism;
+        store.put(migrated);
+      }
+    }
+    await txPromise(tx);
+    localStorage.setItem(META_SCHEMA_V2_KEY, '1');
   }
+
   db.close();
 }
 
 export async function queryEntries(filters = {}) {
   await ensureVaultReady();
   const db = await openVaultDb();
-  const allRows = await getAllRecords(db);
+  const rawRows = await getAllRecords(db);
   db.close();
 
+  const allRows = rawRows.map(hydrateRecord);
   allRows.sort((a, b) => {
     if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
     return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
@@ -412,10 +450,8 @@ export async function queryEntries(filters = {}) {
 
   const q = (filters.q || '').trim().toLowerCase();
   const filtered = allRows.filter((row) => {
-    if (filters.experiment && row.experiment !== filters.experiment) return false;
-    if (filters.organism && row.organism !== filters.organism) return false;
+    if (filters.category && row.category !== filters.category) return false;
     if (filters.topic && row.topic !== filters.topic) return false;
-    if (filters.status && row.status !== filters.status) return false;
     if (filters.source_type && row.source_type !== filters.source_type) return false;
     if (filters.pinned && !row.pinned) return false;
     if (q) {
@@ -423,9 +459,7 @@ export async function queryEntries(filters = {}) {
         row.title,
         row.location_ref,
         row.finding,
-        row.usage_note,
-        row.experiment,
-        row.organism,
+        row.category,
         row.topic,
         row.file_name,
         row.source_url,
@@ -450,15 +484,20 @@ export async function queryEntries(filters = {}) {
       .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
   };
 
+  const categoryCounts = {};
+  for (const cat of CATEGORIES) categoryCounts[cat] = 0;
+  for (const r of allRows) {
+    categoryCounts[r.category] = (categoryCounts[r.category] || 0) + 1;
+  }
+
   return {
     totalAll: allRows.length,
+    pinnedCount: allRows.filter((r) => Boolean(r.pinned)).length,
     hasSamples: allRows.some((r) => Boolean(r.is_sample)),
-    entries: filtered.map(hydrateFileUrl),
+    entries: filtered,
+    categoryCounts,
     facets: {
-      experiments: countMap('experiment'),
-      organisms: countMap('organism'),
       topics: countMap('topic'),
-      statuses: countMap('status'),
       sourceTypes: countMap('source_type')
     }
   };
@@ -482,7 +521,7 @@ export async function createEntry(input, file = null) {
   const sourceUrl = (input.source_url || '').trim();
   const finding = (input.finding || '').trim();
   if (!finding && !fileBlob && !sourceUrl) {
-    throw new Error('Add a file, URL, or finding note before saving.');
+    throw new Error('Add a file, URL, or note before saving.');
   }
 
   const sourceType = detectSourceType(fileName, fileMime, sourceUrl);
@@ -505,7 +544,10 @@ export async function createEntry(input, file = null) {
   const locationRef = (input.location_ref || '').trim();
   const pageNumber = extractPageNumber(locationRef);
   const now = new Date().toISOString();
-  const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const id =
+    typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   const record = {
     id,
@@ -520,11 +562,8 @@ export async function createEntry(input, file = null) {
     location_ref: locationRef,
     page_number: pageNumber,
     finding: finding || 'Source uploaded for review.',
-    usage_note: (input.usage_note || '').trim(),
-    experiment: (input.experiment || '').trim(),
-    organism: (input.organism || '').trim(),
     topic: (input.topic || '').trim(),
-    status: (input.status || 'To Try').trim(),
+    category: normalizeCategory(input.category, input.status),
     pinned: Boolean(input.pinned),
     is_sample: false,
     preview,
@@ -538,7 +577,7 @@ export async function createEntry(input, file = null) {
   await txPromise(tx);
   db.close();
 
-  return hydrateFileUrl(record);
+  return hydrateRecord(record);
 }
 
 export async function updateEntry(id, patch) {
@@ -558,20 +597,25 @@ export async function updateEntry(id, patch) {
     location_ref: locationRef,
     page_number: extractPageNumber(locationRef),
     finding: patch.finding !== undefined ? String(patch.finding).trim() : existing.finding,
-    usage_note: patch.usage_note !== undefined ? String(patch.usage_note).trim() : existing.usage_note,
-    experiment: patch.experiment !== undefined ? String(patch.experiment).trim() : existing.experiment,
-    organism: patch.organism !== undefined ? String(patch.organism).trim() : existing.organism,
     topic: patch.topic !== undefined ? String(patch.topic).trim() : existing.topic,
-    status: patch.status !== undefined ? String(patch.status).trim() : existing.status,
+    category:
+      patch.category !== undefined
+        ? normalizeCategory(patch.category, existing.category)
+        : normalizeCategory(existing.category, existing.status),
     pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : Boolean(existing.pinned),
     updated_at: new Date().toISOString()
   };
+
+  delete updated.status;
+  delete updated.usage_note;
+  delete updated.experiment;
+  delete updated.organism;
 
   const tx = db.transaction(STORE_ENTRIES, 'readwrite');
   tx.objectStore(STORE_ENTRIES).put(updated);
   await txPromise(tx);
   db.close();
-  return hydrateFileUrl(updated);
+  return hydrateRecord(updated);
 }
 
 export async function deleteEntry(id) {
@@ -635,7 +679,11 @@ export async function exportVaultBackupJson() {
 
   const serialized = [];
   for (const r of all) {
-    const copy = { ...r };
+    const copy = { ...r, category: normalizeCategory(r.category, r.status) };
+    delete copy.status;
+    delete copy.usage_note;
+    delete copy.experiment;
+    delete copy.organism;
     if (copy.file_blob instanceof Blob) {
       copy.file_data_url = await blobToDataUrl(copy.file_blob);
       delete copy.file_blob;
@@ -646,7 +694,7 @@ export async function exportVaultBackupJson() {
   return JSON.stringify(
     {
       app: 'LabNote Vault',
-      version: 1,
+      version: 2,
       exported_at: new Date().toISOString(),
       entries: serialized
     },
@@ -665,7 +713,14 @@ export async function importVaultBackupJson(jsonText) {
   const store = tx.objectStore(STORE_ENTRIES);
 
   for (const item of list) {
-    const copy = { ...item };
+    const copy = {
+      ...item,
+      category: normalizeCategory(item.category, item.status)
+    };
+    delete copy.status;
+    delete copy.usage_note;
+    delete copy.experiment;
+    delete copy.organism;
     if (copy.file_data_url) {
       copy.file_blob = dataUrlToBlob(copy.file_data_url, copy.file_mime);
       delete copy.file_data_url;

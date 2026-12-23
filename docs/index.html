@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Searchable PhD lab vault for papers, spreadsheets, figures, and experiment protocols." />
-  <title>LabNote Vault: Research and Experiment Recall</title>
+  <meta name="description" content="Searchable PhD lab vault for papers, spreadsheets, figures, and research notes." />
+  <title>LabNote Vault: Research and Literature Recall</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -20,18 +20,18 @@
         </span>
         <div>
           <h1 class="brand-title">LabNote Vault</h1>
-          <div class="brand-subtitle">Paper, protocol, and experiment recall</div>
+          <div class="brand-subtitle">Papers, materials, and research recall</div>
         </div>
       </div>
 
       <div class="search-wrap">
         <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-        <label for="searchInput" class="sr-only">Search findings, page numbers, experiments, or organisms</label>
+        <label for="searchInput" class="sr-only">Search findings, page numbers, topics, or categories</label>
         <input
           id="searchInput"
           class="search-input"
           type="search"
-          placeholder="Search page 19, ssODN, Drosophila, PCR buffer, experiment…"
+          placeholder="Search page 19, title, notes, topic, or category…"
           autocomplete="off"
         />
         <span class="search-kbd" aria-hidden="true">/</span>
@@ -50,10 +50,10 @@
       <div class="capture-header">
         <h2 class="capture-heading">Log a finding from a paper, spreadsheet, image, or link</h2>
         <div class="sample-pack-bar" id="sampleFilesBar">
-          <span>Test files ready to download &amp; re-upload:</span>
-          <a class="sample-link" href="./samples/Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf" download="Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf">20-page Drosophila PDF</a>
-          <a class="sample-link" href="./samples/Drosophila_F2_HDR_Survival_Matrix.xlsx" download="Drosophila_F2_HDR_Survival_Matrix.xlsx">F2 Survival Excel (.xlsx)</a>
-          <a class="sample-link" href="./samples/PCR_Genotyping_Gel_Fig3B.svg" download="PCR_Genotyping_Gel_Fig3B.svg">PCR Gel Image</a>
+          <span>Sample files:</span>
+          <a class="sample-link" href="./samples/Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf" download="Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf">20-page PDF</a>
+          <a class="sample-link" href="./samples/Drosophila_F2_HDR_Survival_Matrix.xlsx" download="Drosophila_F2_HDR_Survival_Matrix.xlsx">Excel sheet (.xlsx)</a>
+          <a class="sample-link" href="./samples/PCR_Genotyping_Gel_Fig3B.svg" download="PCR_Genotyping_Gel_Fig3B.svg">Gel figure</a>
         </div>
       </div>
 
@@ -78,7 +78,10 @@
               <label class="field-label" for="sourceUrlInput">Or paste paper / blog / protocol URL</label>
               <input id="sourceUrlInput" class="input" type="url" placeholder="https://pmc.ncbi.nlm.nih.gov/articles/…" />
             </div>
+          </div>
 
+          <!-- Column 2: Location, Key Line, Category & Topic -->
+          <div class="field-stack">
             <div class="field-row">
               <div class="field">
                 <label class="field-label" for="titleInput">Source title (optional)</label>
@@ -89,12 +92,9 @@
                 <input id="locationInput" class="input" type="text" placeholder="Page 19, Table 2 or Row 6" />
               </div>
             </div>
-          </div>
 
-          <!-- Column 2: Key Line & Future Use -->
-          <div class="field-stack">
             <div class="field">
-              <label class="field-label" for="findingInput">Key line, data, or parameter found</label>
+              <label class="field-label" for="findingInput">Key line, data, or note</label>
               <textarea
                 id="findingInput"
                 class="textarea"
@@ -103,45 +103,21 @@
                 required
               ></textarea>
             </div>
-            <div class="field">
-              <label class="field-label" for="usageInput">How this helps in future experiments</label>
-              <textarea
-                id="usageInput"
-                class="textarea"
-                rows="2"
-                placeholder="Example: Check this before setting up F0 embryo injections next month."
-              ></textarea>
-            </div>
-          </div>
-
-          <!-- Column 3: Structured Lab Tags -->
-          <div class="field-stack">
-            <div class="field">
-              <label class="field-label" for="experimentInput">Experiment</label>
-              <input id="experimentInput" class="input" type="text" list="experimentSuggestions" placeholder="e.g. CRISPR HDR Knock-in" />
-              <datalist id="experimentSuggestions"></datalist>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="organismInput">Organism / target / gene</label>
-              <input id="organismInput" class="input" type="text" list="organismSuggestions" placeholder="e.g. Drosophila melanogaster" />
-              <datalist id="organismSuggestions"></datalist>
-            </div>
 
             <div class="field-row">
               <div class="field">
-                <label class="field-label" for="topicInput">Topic / method</label>
-                <input id="topicInput" class="input" type="text" list="topicSuggestions" placeholder="e.g. PCR Protocol" />
-                <datalist id="topicSuggestions"></datalist>
+                <label class="field-label" for="categorySelect">Category</label>
+                <select id="categorySelect" class="select">
+                  <option value="Experiment">Experiment</option>
+                  <option value="Material">Material</option>
+                  <option value="Literature">Literature</option>
+                  <option value="Fun Purpose">Fun Purpose</option>
+                </select>
               </div>
               <div class="field">
-                <label class="field-label" for="statusSelect">Status</label>
-                <select id="statusSelect" class="select">
-                  <option value="To Try">To Try</option>
-                  <option value="Active Experiment">Active Experiment</option>
-                  <option value="Verified">Verified</option>
-                  <option value="Reference">Reference</option>
-                </select>
+                <label class="field-label" for="topicInput">Topic / method (optional)</label>
+                <input id="topicInput" class="input" type="text" list="topicSuggestions" placeholder="e.g. PCR Protocol" />
+                <datalist id="topicSuggestions"></datalist>
               </div>
             </div>
           </div>
@@ -162,8 +138,6 @@
       <!-- Left Filter Rail -->
       <aside id="facetRail" class="facet-rail" aria-label="Filter research vault">
         <div class="facet-group" id="quickViewsGroup"></div>
-        <div class="facet-group" id="experimentsFacetGroup"></div>
-        <div class="facet-group" id="organismsFacetGroup"></div>
         <div class="facet-group" id="topicsFacetGroup"></div>
         <div class="facet-group" id="formatsFacetGroup"></div>
 
@@ -180,7 +154,7 @@
 
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <h3 class="empty-title">No matching findings</h3>
+          <h3 class="empty-title">No matching entries</h3>
           <p class="empty-copy">Clear an active filter or log a new PDF, spreadsheet, image, or paper link above.</p>
           <button type="button" id="resetFiltersBtn" class="btn btn-secondary">Clear all filters</button>
         </div>
@@ -189,7 +163,7 @@
       <!-- Right Built-in Reader & Inspector -->
       <aside id="inspectorPane" class="inspector-pane" aria-label="Source preview and entry details">
         <div id="inspectorContent">
-          <div class="inspector-empty">Select any research finding to read notes, jump straight to the saved PDF page, or inspect spreadsheet rows.</div>
+          <div class="inspector-empty">Select any entry to read notes, jump straight to the saved PDF page, or inspect spreadsheet rows.</div>
         </div>
       </aside>
     </main>
