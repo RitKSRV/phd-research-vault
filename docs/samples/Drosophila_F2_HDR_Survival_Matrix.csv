@@ -1,0 +1,7 @@
+"Cross_ID","Genotype_Line","Donor_ng_uL","Temp_C","G0_Fertile","HDR_Positive_Pct","Lab_Notes"
+"F2-01","vasa-Cas9 x w1118","50","25","38","11.2","Baseline ssODN concentration"
+"F2-02","vasa-Cas9 x w1118","100","18","41","8.4","Cold recovery reduced HDR yield"
+"F2-03","vasa-Cas9 x nos-gRNA","100","25","44","22.4","Optimal HDR window; minimal embryo lethality"
+"F2-04","vasa-Cas9 x nos-gRNA","250","25","19","14.1","High donor toxicity lowered G0 survival"
+"F2-05","lig4[169] NHEJ-def","100","25","35","31.8","lig4 background boosted knock-in nearly 1.4x"
+"F2-06","nos-Cas9 (attP2)","100","25","47","19.6","Clean single-band PCR products in F1"

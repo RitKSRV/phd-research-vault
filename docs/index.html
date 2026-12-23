@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Searchable PhD lab vault for papers, spreadsheets, figures, and experiment protocols." />
+  <title>LabNote Vault: Research and Experiment Recall</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <button type="button" id="toggleFiltersBtn" class="btn btn-ghost btn-sm mobile-only" aria-label="Toggle filters">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          Filters
+        </button>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5.4a2 2 0 0 1-.5 1.3L5.4 15a3.5 3.5 0 0 0 2.6 5.8h8a3.5 3.5 0 0 0 2.6-5.8l-4.1-5.3a2 2 0 0 1-.5-1.3V3"/><path d="M7.5 14.5h9"/></svg>
+        </span>
+        <div>
+          <h1 class="brand-title">LabNote Vault</h1>
+          <div class="brand-subtitle">Paper, protocol, and experiment recall</div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <label for="searchInput" class="sr-only">Search findings, page numbers, experiments, or organisms</label>
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="Search page 19, ssODN, Drosophila, PCR buffer, experiment…"
+          autocomplete="off"
+        />
+        <span class="search-kbd" aria-hidden="true">/</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="toggleCaptureBtn" class="btn btn-primary" aria-expanded="true" aria-controls="capturePanel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Log source</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Inline Quick Capture Workbench -->
+    <section id="capturePanel" class="capture-panel" aria-label="Log a paper, spreadsheet, image, or link">
+      <div class="capture-header">
+        <h2 class="capture-heading">Log a finding from a paper, spreadsheet, image, or link</h2>
+        <div class="sample-pack-bar" id="sampleFilesBar">
+          <span>Test files ready to download &amp; re-upload:</span>
+          <a class="sample-link" href="./samples/Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf" download="Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf">20-page Drosophila PDF</a>
+          <a class="sample-link" href="./samples/Drosophila_F2_HDR_Survival_Matrix.xlsx" download="Drosophila_F2_HDR_Survival_Matrix.xlsx">F2 Survival Excel (.xlsx)</a>
+          <a class="sample-link" href="./samples/PCR_Genotyping_Gel_Fig3B.svg" download="PCR_Genotyping_Gel_Fig3B.svg">PCR Gel Image</a>
+        </div>
+      </div>
+
+      <form id="captureForm">
+        <div class="capture-grid">
+          <!-- Column 1: Source File or URL -->
+          <div class="field-stack">
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF, Excel, CSV, or image">
+              <input id="fileInput" type="file" hidden accept=".pdf,.xlsx,.xls,.csv,.tsv,.png,.jpg,.jpeg,.webp,.gif,.svg,.txt,.doc,.docx" />
+              <div class="dropzone-top">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span class="dropzone-title">Drop PDF, Excel/CSV, image, or click to browse</span>
+              </div>
+              <p class="dropzone-hint">You can also paste a screenshot directly from your clipboard (Cmd+V).</p>
+              <div id="selectedFilePill" class="selected-file-pill" hidden>
+                <span id="selectedFileName"></span>
+                <button type="button" id="clearFileBtn" class="btn btn-ghost btn-sm">Remove</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="sourceUrlInput">Or paste paper / blog / protocol URL</label>
+              <input id="sourceUrlInput" class="input" type="url" placeholder="https://pmc.ncbi.nlm.nih.gov/articles/…" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="titleInput">Source title (optional)</label>
+                <input id="titleInput" class="input" type="text" placeholder="Auto-filled from file or link if blank" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="locationInput">Exact page / sheet / figure</label>
+                <input id="locationInput" class="input" type="text" placeholder="Page 19, Table 2 or Row 6" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: Key Line & Future Use -->
+          <div class="field-stack">
+            <div class="field">
+              <label class="field-label" for="findingInput">Key line, data, or parameter found</label>
+              <textarea
+                id="findingInput"
+                class="textarea"
+                rows="3"
+                placeholder="Example: ssODN donor at 100 ng/uL recovered at 25 C gave 22.4% HDR knock-in efficiency."
+                required
+              ></textarea>
+            </div>
+            <div class="field">
+              <label class="field-label" for="usageInput">How this helps in future experiments</label>
+              <textarea
+                id="usageInput"
+                class="textarea"
+                rows="2"
+                placeholder="Example: Check this before setting up F0 embryo injections next month."
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Column 3: Structured Lab Tags -->
+          <div class="field-stack">
+            <div class="field">
+              <label class="field-label" for="experimentInput">Experiment</label>
+              <input id="experimentInput" class="input" type="text" list="experimentSuggestions" placeholder="e.g. CRISPR HDR Knock-in" />
+              <datalist id="experimentSuggestions"></datalist>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="organismInput">Organism / target / gene</label>
+              <input id="organismInput" class="input" type="text" list="organismSuggestions" placeholder="e.g. Drosophila melanogaster" />
+              <datalist id="organismSuggestions"></datalist>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="topicInput">Topic / method</label>
+                <input id="topicInput" class="input" type="text" list="topicSuggestions" placeholder="e.g. PCR Protocol" />
+                <datalist id="topicSuggestions"></datalist>
+              </div>
+              <div class="field">
+                <label class="field-label" for="statusSelect">Status</label>
+                <select id="statusSelect" class="select">
+                  <option value="To Try">To Try</option>
+                  <option value="Active Experiment">Active Experiment</option>
+                  <option value="Verified">Verified</option>
+                  <option value="Reference">Reference</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="capture-footer">
+          <span id="formStatus" class="form-status" role="status">Saves offline in this browser (IndexedDB), including uploaded PDFs and Excel sheets.</span>
+          <div class="topbar-actions">
+            <button type="button" id="cancelCaptureBtn" class="btn btn-ghost">Collapse</button>
+            <button type="submit" id="saveEntryBtn" class="btn btn-primary">Save to vault</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Main 3-Pane Workspace -->
+    <main class="workbench">
+      <!-- Left Filter Rail -->
+      <aside id="facetRail" class="facet-rail" aria-label="Filter research vault">
+        <div class="facet-group" id="quickViewsGroup"></div>
+        <div class="facet-group" id="experimentsFacetGroup"></div>
+        <div class="facet-group" id="organismsFacetGroup"></div>
+        <div class="facet-group" id="topicsFacetGroup"></div>
+        <div class="facet-group" id="formatsFacetGroup"></div>
+
+        <div class="rail-footer" id="railFooter"></div>
+        <input id="importBackupInput" type="file" hidden accept=".json,application/json" />
+      </aside>
+
+      <!-- Center Scannable Research Log -->
+      <section class="feed-column" aria-label="Saved findings">
+        <div class="feed-toolbar">
+          <div id="feedSummary" class="feed-summary tabular">Loading entries…</div>
+          <div id="activeFilters" class="active-filters"></div>
+        </div>
+
+        <ul id="entryList" class="entry-list"></ul>
+        <div id="emptyState" class="empty-state" hidden>
+          <h3 class="empty-title">No matching findings</h3>
+          <p class="empty-copy">Clear an active filter or log a new PDF, spreadsheet, image, or paper link above.</p>
+          <button type="button" id="resetFiltersBtn" class="btn btn-secondary">Clear all filters</button>
+        </div>
+      </section>
+
+      <!-- Right Built-in Reader & Inspector -->
+      <aside id="inspectorPane" class="inspector-pane" aria-label="Source preview and entry details">
+        <div id="inspectorContent">
+          <div class="inspector-empty">Select any research finding to read notes, jump straight to the saved PDF page, or inspect spreadsheet rows.</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

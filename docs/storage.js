@@ -1,0 +1,680 @@
+// Offline Browser Storage Engine (IndexedDB) for GitHub Pages & Local Static Use
+// Stores research findings plus full binary PDFs, Excel sheets, and images directly in the browser.
+
+const DB_NAME = 'labnote_vault_db';
+const DB_VERSION = 1;
+const STORE_ENTRIES = 'entries';
+const META_SEEDED_KEY = 'labnote_vault_seeded_v1';
+
+const SAMPLE_SHEET_ROWS = [
+  ['Cross_ID', 'Genotype_Line', 'Donor_ng_uL', 'Temp_C', 'G0_Fertile', 'HDR_Positive_Pct', 'Lab_Notes'],
+  ['F2-01', 'vasa-Cas9 x w1118', 50, 25, 38, 11.2, 'Baseline ssODN concentration'],
+  ['F2-02', 'vasa-Cas9 x w1118', 100, 18, 41, 8.4, 'Cold recovery reduced HDR yield'],
+  ['F2-03', 'vasa-Cas9 x nos-gRNA', 100, 25, 44, 22.4, 'Optimal HDR window; minimal embryo lethality'],
+  ['F2-04', 'vasa-Cas9 x nos-gRNA', 250, 25, 19, 14.1, 'High donor toxicity lowered G0 survival'],
+  ['F2-05', 'lig4[169] NHEJ-def', 100, 25, 35, 31.8, 'lig4 background boosted knock-in nearly 1.4x'],
+  ['F2-06', 'nos-Cas9 (attP2)', 100, 25, 47, 19.6, 'Clean single-band PCR products in F1']
+];
+
+function openVaultDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_ENTRIES)) {
+        db.createObjectStore(STORE_ENTRIES, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Could not open browser database'));
+  });
+}
+
+function txPromise(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction error'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+  });
+}
+
+function getAllRecords(db) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_ENTRIES, 'readonly');
+    const req = tx.objectStore(STORE_ENTRIES).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function extractPageNumber(locationRef) {
+  if (!locationRef) return null;
+  const match =
+    String(locationRef).match(/(?:page|pg\.?|p\.?)\s*(\d{1,4})/i) ||
+    String(locationRef).match(/^(\d{1,4})$/);
+  return match ? Number(match[1]) : null;
+}
+
+export function detectSourceType(fileName, fileMime, sourceUrl) {
+  const lower = String(fileName || '').toLowerCase();
+  const ext = lower.includes('.') ? `.${lower.split('.').pop()}` : '';
+  if (ext === '.pdf' || fileMime === 'application/pdf') return 'pdf';
+  if (['.xlsx', '.xls', '.csv', '.tsv'].includes(ext) || /spreadsheet|excel|csv/i.test(fileMime || '')) {
+    return 'spreadsheet';
+  }
+  if (['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext) || (fileMime || '').startsWith('image/')) {
+    return 'image';
+  }
+  if (fileName) return 'file';
+  if (sourceUrl) return 'url';
+  return 'url';
+}
+
+function parseCsvRows(text, delimiter = ',') {
+  const rows = [];
+  let row = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(cur.trim());
+      cur = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur.trim());
+      if (row.some((c) => c !== '')) rows.push(row);
+      row = [];
+      cur = '';
+      if (rows.length >= 120) break;
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur.trim());
+    if (row.some((c) => c !== '')) rows.push(row);
+  }
+  return { sheetName: 'Sheet 1', rows: rows.slice(0, 100) };
+}
+
+function decodeXmlEntities(str) {
+  return String(str)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function colLettersToIndex(letters) {
+  let col = 0;
+  for (let i = 0; i < letters.length; i++) {
+    col = col * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return Math.max(0, col - 1);
+}
+
+async function inflateRawBytes(uint8Slice) {
+  if (typeof DecompressionStream === 'undefined') return null;
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  writer.write(uint8Slice);
+  writer.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function unzipXlsxInBrowser(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  const decoder = new TextDecoder('utf-8');
+  const entries = new Map();
+
+  let eocdOffset = -1;
+  const minPos = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minPos; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) return entries;
+
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+
+  for (let idx = 0; idx < totalEntries && cdOffset + 46 <= bytes.length; idx++) {
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const method = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localOffset = view.getUint32(cdOffset + 42, true);
+    const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+
+    if (
+      (name === 'xl/workbook.xml' ||
+        name === 'xl/sharedStrings.xml' ||
+        (name.startsWith('xl/worksheets/sheet') && name.endsWith('.xml'))) &&
+      localOffset + 30 <= bytes.length &&
+      view.getUint32(localOffset, true) === 0x04034b50
+    ) {
+      const lNameLen = view.getUint16(localOffset + 26, true);
+      const lExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+      if (method === 0) {
+        entries.set(name, decoder.decode(compSlice));
+      } else if (method === 8) {
+        try {
+          const inflated = await inflateRawBytes(compSlice);
+          if (inflated) entries.set(name, decoder.decode(inflated));
+        } catch {
+          // ignore malformed entry
+        }
+      }
+    }
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+async function parseSpreadsheetFile(file) {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.csv')) {
+    return parseCsvRows(await file.text(), ',');
+  }
+  if (lower.endsWith('.tsv')) {
+    return parseCsvRows(await file.text(), '\t');
+  }
+  if (lower.endsWith('.xlsx')) {
+    try {
+      const zip = await unzipXlsxInBrowser(await file.arrayBuffer());
+      if (!zip.size) return null;
+
+      let sheetName = 'Sheet 1';
+      const wbXml = zip.get('xl/workbook.xml') || '';
+      const nameMatch = wbXml.match(/<sheet[^>]*?\bname="([^"]+)"/i);
+      if (nameMatch) sheetName = decodeXmlEntities(nameMatch[1]);
+
+      const sharedStrings = [];
+      const ssXml = zip.get('xl/sharedStrings.xml') || '';
+      if (ssXml) {
+        for (const m of ssXml.matchAll(/<si[\s>][\s\S]*?<\/si>/gi)) {
+          const texts = [...m[0].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/gi)].map((t) => decodeXmlEntities(t[1]));
+          sharedStrings.push(texts.join(''));
+        }
+      }
+
+      let sheetXml = zip.get('xl/worksheets/sheet1.xml') || '';
+      if (!sheetXml) {
+        for (const [k, v] of zip.entries()) {
+          if (k.startsWith('xl/worksheets/sheet') && k.endsWith('.xml')) {
+            sheetXml = v;
+            break;
+          }
+        }
+      }
+      if (!sheetXml) return null;
+
+      const rows = [];
+      for (const rm of sheetXml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/gi)) {
+        const rowArr = [];
+        for (const cm of rm[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/gi)) {
+          const attrs = cm[1];
+          const inner = cm[2];
+          const refMatch = attrs.match(/\br="([A-Z]+)\d+"/i);
+          const typeMatch = attrs.match(/\bt="([^"]+)"/i);
+          const colIdx = refMatch ? colLettersToIndex(refMatch[1].toUpperCase()) : rowArr.length;
+          const cellType = typeMatch ? typeMatch[1] : '';
+
+          let val = '';
+          if (cellType === 'inlineStr') {
+            val = [...inner.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/gi)].map((t) => decodeXmlEntities(t[1])).join('');
+          } else {
+            const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/i);
+            const rawV = vMatch ? decodeXmlEntities(vMatch[1]) : '';
+            val = cellType === 's' ? (sharedStrings[Number(rawV)] ?? rawV) : rawV;
+          }
+          if (colIdx < 24) {
+            while (rowArr.length <= colIdx) rowArr.push('');
+            rowArr[colIdx] = val;
+          }
+        }
+        if (rowArr.some((c) => c !== '')) rows.push(rowArr);
+        if (rows.length >= 100) break;
+      }
+      return rows.length ? { sheetName, rows } : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function buildSeedSamples() {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'sample-gratz-crispr-p19',
+      title: 'Genome Engineering of Drosophila with CRISPR RNA-Guided Cas9 (Gratz et al.)',
+      source_type: 'pdf',
+      source_url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3730909/',
+      file_name: 'Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf',
+      static_file_url: './samples/Gratz_Drosophila_CRISPR_Protocol_Excerpt.pdf',
+      file_mime: 'application/pdf',
+      file_size: 20480,
+      location_ref: 'Page 19, Table 2',
+      page_number: 19,
+      finding:
+        'Co-injecting ssODN donor at 100 ng/uL with gRNA plasmid (100 ng/uL) into vasa-Cas9 embryos yielded 22.4% germline HDR transmission when recovered at 25 C under halocarbon oil 27.',
+      usage_note:
+        'Use this exact 100 ng/uL ssODN concentration and 25 C recovery (avoid 18 C cold shock) for next month’s F0 knock-in injections.',
+      experiment: 'CRISPR HDR Knock-in',
+      organism: 'Drosophila melanogaster',
+      topic: 'Embryo Microinjection',
+      status: 'To Try',
+      pinned: true,
+      is_sample: true,
+      preview: null,
+      created_at: now,
+      updated_at: now
+    },
+    {
+      id: 'sample-f2-hdr-matrix',
+      title: 'F2 Homology-Directed Repair Donor Concentration & Survival Matrix',
+      source_type: 'spreadsheet',
+      source_url: '',
+      file_name: 'Drosophila_F2_HDR_Survival_Matrix.xlsx',
+      static_file_url: './samples/Drosophila_F2_HDR_Survival_Matrix.xlsx',
+      file_mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      file_size: 4608,
+      location_ref: 'F2_HDR_Assay, Row 6',
+      page_number: null,
+      finding:
+        'lig4[169] NHEJ-deficient background at 100 ng/uL ssODN increased HDR-positive progeny to 31.8% without the embryo toxicity seen at 250 ng/uL.',
+      usage_note:
+        'Filter this before setting up F2 crosses if wild-type vasa-Cas9 knock-in efficiency drops below 15%.',
+      experiment: 'CRISPR HDR Knock-in',
+      organism: 'Drosophila (lig4 mutant)',
+      topic: 'Dosage & Survival Sheet',
+      status: 'Active Experiment',
+      pinned: true,
+      is_sample: true,
+      preview: { sheetName: 'F2_HDR_Assay', rows: SAMPLE_SHEET_ROWS },
+      created_at: now,
+      updated_at: now
+    },
+    {
+      id: 'sample-squish-pcr-url',
+      title: 'CRISPR-Cas9 Genome Editing in Drosophila: Single-Fly Squish PCR Protocol',
+      source_type: 'url',
+      source_url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4506758/',
+      file_name: '',
+      static_file_url: '',
+      file_mime: '',
+      file_size: 0,
+      location_ref: 'Section 2.4, Step 3',
+      page_number: null,
+      finding:
+        'Single-fly homogenate in 50 uL squishing buffer (10 mM Tris-HCl pH 8.2, 1 mM EDTA, 25 mM NaCl, 200 ug/mL Proteinase K): 37 C for 30 min, then 95 C for 2 min to inactivate Proteinase K.',
+      usage_note: 'Quick wing-clip or single-fly screening recipe before discarding negative F1 balancer vials.',
+      experiment: 'F1 Genotyping PCR',
+      organism: 'Drosophila melanogaster',
+      topic: 'DNA Extraction Protocol',
+      status: 'Verified',
+      pinned: false,
+      is_sample: true,
+      preview: null,
+      created_at: now,
+      updated_at: now
+    },
+    {
+      id: 'sample-pcr-gel-fig3b',
+      title: 'Agarose Gel Verification of 618 bp HDR Knock-in Amplicon',
+      source_type: 'image',
+      source_url: '',
+      file_name: 'PCR_Genotyping_Gel_Fig3B.svg',
+      static_file_url: './samples/PCR_Genotyping_Gel_Fig3B.svg',
+      file_mime: 'image/svg+xml',
+      file_size: 1890,
+      location_ref: 'Fig. 3B, Lanes 4 to 5',
+      page_number: null,
+      finding:
+        '2% TAE agarose gel at 110V for 35 min cleanly resolves the 618 bp HDR knock-in band from the 420 bp wild-type allele without non-specific primer dimers.',
+      usage_note: 'Reference gel running conditions when confirming homozygous F2 lines.',
+      experiment: 'F1 Genotyping PCR',
+      organism: 'Genomic DNA',
+      topic: 'Gel Electrophoresis',
+      status: 'Reference',
+      pinned: false,
+      is_sample: true,
+      preview: null,
+      created_at: now,
+      updated_at: now
+    }
+  ];
+}
+
+const activeObjectUrls = new Map();
+
+function hydrateFileUrl(record) {
+  if (record.file_blob instanceof Blob) {
+    let url = activeObjectUrls.get(record.id);
+    if (!url) {
+      url = URL.createObjectURL(record.file_blob);
+      activeObjectUrls.set(record.id, url);
+    }
+    return { ...record, file_url: url };
+  }
+  return { ...record, file_url: record.static_file_url || '' };
+}
+
+export async function ensureVaultReady() {
+  const db = await openVaultDb();
+  const existing = await getAllRecords(db);
+  if (existing.length === 0 && !localStorage.getItem(META_SEEDED_KEY)) {
+    const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+    const store = tx.objectStore(STORE_ENTRIES);
+    for (const sample of buildSeedSamples()) {
+      store.put(sample);
+    }
+    await txPromise(tx);
+    localStorage.setItem(META_SEEDED_KEY, '1');
+  }
+  db.close();
+}
+
+export async function queryEntries(filters = {}) {
+  await ensureVaultReady();
+  const db = await openVaultDb();
+  const allRows = await getAllRecords(db);
+  db.close();
+
+  allRows.sort((a, b) => {
+    if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+    return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+  });
+
+  const q = (filters.q || '').trim().toLowerCase();
+  const filtered = allRows.filter((row) => {
+    if (filters.experiment && row.experiment !== filters.experiment) return false;
+    if (filters.organism && row.organism !== filters.organism) return false;
+    if (filters.topic && row.topic !== filters.topic) return false;
+    if (filters.status && row.status !== filters.status) return false;
+    if (filters.source_type && row.source_type !== filters.source_type) return false;
+    if (filters.pinned && !row.pinned) return false;
+    if (q) {
+      const hay = [
+        row.title,
+        row.location_ref,
+        row.finding,
+        row.usage_note,
+        row.experiment,
+        row.organism,
+        row.topic,
+        row.file_name,
+        row.source_url,
+        row.preview ? JSON.stringify(row.preview) : ''
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    }
+    return true;
+  });
+
+  const countMap = (field) => {
+    const map = new Map();
+    for (const r of allRows) {
+      const val = String(r[field] || '').trim();
+      if (!val) continue;
+      map.set(val, (map.get(val) || 0) + 1);
+    }
+    return [...map.entries()]
+      .map(([value, count]) => ({ value, count }))
+      .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+  };
+
+  return {
+    totalAll: allRows.length,
+    hasSamples: allRows.some((r) => Boolean(r.is_sample)),
+    entries: filtered.map(hydrateFileUrl),
+    facets: {
+      experiments: countMap('experiment'),
+      organisms: countMap('organism'),
+      topics: countMap('topic'),
+      statuses: countMap('status'),
+      sourceTypes: countMap('source_type')
+    }
+  };
+}
+
+export async function createEntry(input, file = null) {
+  let fileName = '';
+  let fileMime = '';
+  let fileSize = 0;
+  let fileBlob = null;
+  let preview = null;
+
+  if (file instanceof File) {
+    fileName = file.name;
+    fileMime = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+    fileSize = file.size;
+    fileBlob = new Blob([await file.arrayBuffer()], { type: fileMime });
+    preview = await parseSpreadsheetFile(file);
+  }
+
+  const sourceUrl = (input.source_url || '').trim();
+  const finding = (input.finding || '').trim();
+  if (!finding && !fileBlob && !sourceUrl) {
+    throw new Error('Add a file, URL, or finding note before saving.');
+  }
+
+  const sourceType = detectSourceType(fileName, fileMime, sourceUrl);
+  let title = (input.title || '').trim();
+  if (!title) {
+    if (fileName) {
+      title = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+    } else if (sourceUrl) {
+      try {
+        const u = new URL(sourceUrl);
+        title = `${u.hostname.replace(/^www\./, '')}${u.pathname !== '/' ? u.pathname : ''}`;
+      } catch {
+        title = sourceUrl.slice(0, 72);
+      }
+    } else {
+      title = finding.slice(0, 68);
+    }
+  }
+
+  const locationRef = (input.location_ref || '').trim();
+  const pageNumber = extractPageNumber(locationRef);
+  const now = new Date().toISOString();
+  const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  const record = {
+    id,
+    title,
+    source_type: sourceType,
+    source_url: sourceUrl,
+    file_name: fileName,
+    static_file_url: '',
+    file_mime: fileMime,
+    file_size: fileSize,
+    file_blob: fileBlob,
+    location_ref: locationRef,
+    page_number: pageNumber,
+    finding: finding || 'Source uploaded for review.',
+    usage_note: (input.usage_note || '').trim(),
+    experiment: (input.experiment || '').trim(),
+    organism: (input.organism || '').trim(),
+    topic: (input.topic || '').trim(),
+    status: (input.status || 'To Try').trim(),
+    pinned: Boolean(input.pinned),
+    is_sample: false,
+    preview,
+    created_at: now,
+    updated_at: now
+  };
+
+  const db = await openVaultDb();
+  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  tx.objectStore(STORE_ENTRIES).put(record);
+  await txPromise(tx);
+  db.close();
+
+  return hydrateFileUrl(record);
+}
+
+export async function updateEntry(id, patch) {
+  const db = await openVaultDb();
+  const all = await getAllRecords(db);
+  const existing = all.find((r) => r.id === id);
+  if (!existing) {
+    db.close();
+    throw new Error('Entry not found');
+  }
+
+  const locationRef = patch.location_ref !== undefined ? String(patch.location_ref).trim() : existing.location_ref;
+  const updated = {
+    ...existing,
+    title: patch.title !== undefined ? String(patch.title).trim() || existing.title : existing.title,
+    source_url: patch.source_url !== undefined ? String(patch.source_url).trim() : existing.source_url,
+    location_ref: locationRef,
+    page_number: extractPageNumber(locationRef),
+    finding: patch.finding !== undefined ? String(patch.finding).trim() : existing.finding,
+    usage_note: patch.usage_note !== undefined ? String(patch.usage_note).trim() : existing.usage_note,
+    experiment: patch.experiment !== undefined ? String(patch.experiment).trim() : existing.experiment,
+    organism: patch.organism !== undefined ? String(patch.organism).trim() : existing.organism,
+    topic: patch.topic !== undefined ? String(patch.topic).trim() : existing.topic,
+    status: patch.status !== undefined ? String(patch.status).trim() : existing.status,
+    pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : Boolean(existing.pinned),
+    updated_at: new Date().toISOString()
+  };
+
+  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  tx.objectStore(STORE_ENTRIES).put(updated);
+  await txPromise(tx);
+  db.close();
+  return hydrateFileUrl(updated);
+}
+
+export async function deleteEntry(id) {
+  if (activeObjectUrls.has(id)) {
+    URL.revokeObjectURL(activeObjectUrls.get(id));
+    activeObjectUrls.delete(id);
+  }
+  const db = await openVaultDb();
+  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  tx.objectStore(STORE_ENTRIES).delete(id);
+  await txPromise(tx);
+  db.close();
+}
+
+export async function clearSampleEntries() {
+  const db = await openVaultDb();
+  const all = await getAllRecords(db);
+  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const store = tx.objectStore(STORE_ENTRIES);
+  for (const r of all) {
+    if (r.is_sample) store.delete(r.id);
+  }
+  await txPromise(tx);
+  db.close();
+}
+
+export async function restoreSampleEntries() {
+  const db = await openVaultDb();
+  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const store = tx.objectStore(STORE_ENTRIES);
+  for (const sample of buildSeedSamples()) {
+    store.put(sample);
+  }
+  await txPromise(tx);
+  db.close();
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function dataUrlToBlob(dataUrl, fallbackMime = 'application/octet-stream') {
+  const [meta, b64] = String(dataUrl).split(',');
+  const mimeMatch = meta.match(/data:([^;]+)/);
+  const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+export async function exportVaultBackupJson() {
+  const db = await openVaultDb();
+  const all = await getAllRecords(db);
+  db.close();
+
+  const serialized = [];
+  for (const r of all) {
+    const copy = { ...r };
+    if (copy.file_blob instanceof Blob) {
+      copy.file_data_url = await blobToDataUrl(copy.file_blob);
+      delete copy.file_blob;
+    }
+    serialized.push(copy);
+  }
+
+  return JSON.stringify(
+    {
+      app: 'LabNote Vault',
+      version: 1,
+      exported_at: new Date().toISOString(),
+      entries: serialized
+    },
+    null,
+    2
+  );
+}
+
+export async function importVaultBackupJson(jsonText) {
+  const parsed = JSON.parse(jsonText);
+  const list = Array.isArray(parsed?.entries) ? parsed.entries : [];
+  if (!list.length) throw new Error('Backup file contained no entries');
+
+  const db = await openVaultDb();
+  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const store = tx.objectStore(STORE_ENTRIES);
+
+  for (const item of list) {
+    const copy = { ...item };
+    if (copy.file_data_url) {
+      copy.file_blob = dataUrlToBlob(copy.file_data_url, copy.file_mime);
+      delete copy.file_data_url;
+    }
+    if (copy.id && copy.title) {
+      store.put(copy);
+    }
+  }
+  await txPromise(tx);
+  db.close();
+  return list.length;
+}
