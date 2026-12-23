@@ -66,7 +66,9 @@ const els = {
   aiSummaryInput: document.getElementById('aiSummaryInput'),
   regenerateAiBtn: document.getElementById('regenerateAiBtn'),
   dialogStatus: document.getElementById('dialogStatus'),
-  saveEntryBtn: document.getElementById('saveEntryBtn')
+  saveEntryBtn: document.getElementById('saveEntryBtn'),
+  saveToast: document.getElementById('saveToast'),
+  saveToastText: document.getElementById('saveToastText')
 };
 
 function escapeHtml(str) {
@@ -97,6 +99,31 @@ function categoryClass(category) {
     default:
       return 'cat-experiment';
   }
+}
+
+function categoryIconSvg(category) {
+  switch (category) {
+    case 'Experiment':
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.2a2 2 0 0 1-.5 1.3L5.6 15a3.2 3.2 0 0 0 2.4 5.3h8a3.2 3.2 0 0 0 2.4-5.3l-3.9-5.5a2 2 0 0 1-.5-1.3V3"/></svg>';
+    case 'Material':
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6.2C9.5 14.2 12 13 13 12"/></svg>';
+    case 'Literature':
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>';
+    case 'Fun Purpose':
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 4.5a2.8 2.8 0 0 1 2.4 4.2A2.8 2.8 0 0 1 18.8 12a2.8 2.8 0 0 1-3.2 2.8 2.8 2.8 0 0 1-3.6 3.9 2.8 2.8 0 0 1-3.6-3.9A2.8 2.8 0 0 1 5.2 12a2.8 2.8 0 0 1 4.4-3.3A2.8 2.8 0 0 1 12 4.5Z"/></svg>';
+    default:
+      return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
+  }
+}
+
+let toastTimer = null;
+function showToast(message) {
+  els.saveToastText.textContent = message;
+  els.saveToast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    els.saveToast.classList.remove('is-visible');
+  }, 2400);
 }
 
 function extractRowNumber(locationRef) {
@@ -137,6 +164,7 @@ function renderCategoryTabs() {
       const active = state.filters.category === t.value;
       return `
         <button type="button" class="tab-pill ${active ? 'is-active' : ''}" data-cat="${escapeHtml(t.value)}">
+          ${categoryIconSvg(t.value)}
           <span>${escapeHtml(t.label)}</span>
           <span class="tab-count">${t.count}</span>
         </button>
@@ -159,7 +187,10 @@ function renderList() {
       return `
         <li class="entry-item ${selected ? 'is-selected' : ''}" data-id="${escapeHtml(entry.id)}" tabindex="0">
           <div class="entry-item-meta">
-            <span class="category-badge ${categoryClass(entry.category)}">${escapeHtml(entry.category)}</span>
+            <span class="category-badge ${categoryClass(entry.category)}">
+              ${categoryIconSvg(entry.category)}
+              ${escapeHtml(entry.category)}
+            </span>
             ${entry.location_ref ? `<span class="page-tag">${escapeHtml(entry.location_ref)}</span>` : ''}
           </div>
           <h3 class="entry-item-title">${escapeHtml(entry.title)}</h3>
@@ -260,7 +291,7 @@ function buildPreviewHtml(entry) {
 function renderReader() {
   const entry = state.entries.find((e) => e.id === state.selectedId);
   if (!entry) {
-    els.readerPanel.innerHTML = `<div class="reader-empty">Select an entry on the left to read notes and view the attached document.</div>`;
+    els.readerPanel.innerHTML = `<div class="reader-empty">Pick any note on the left to read your takeaway and view the paper.</div>`;
     return;
   }
 
@@ -268,7 +299,7 @@ function renderReader() {
     <div class="reader-topbar">
       <div class="reader-badges">
         <label for="quickCategorySelect" class="sr-only">Category</label>
-        <select id="quickCategorySelect" class="select" style="width:auto; padding:0.25rem 0.6rem; font-size:0.8125rem; font-weight:600;">
+        <select id="quickCategorySelect" class="select" style="width:auto; padding:0.25rem 0.65rem; border-radius:999px; font-size:0.8125rem; font-weight:600;">
           ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${entry.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
         </select>
         ${entry.location_ref ? `<span class="location-pill">${escapeHtml(entry.location_ref)}</span>` : ''}
@@ -326,7 +357,7 @@ async function runAiSummarize(force = false) {
       els.titleInput.value = suggestedTitle;
       els.titleInput.dataset.autoTitle = '1';
     }
-    els.dialogStatus.textContent = 'AI summary generated.';
+    els.dialogStatus.textContent = 'AI summary ready.';
   } catch {
     els.dialogStatus.textContent = '';
   } finally {
@@ -367,7 +398,7 @@ function openEntryDialog(editEntry = null) {
 
   if (editEntry) {
     state.editingId = editEntry.id;
-    els.dialogTitle.textContent = 'Edit entry';
+    els.dialogTitle.textContent = 'Edit note';
     els.uploadBlock.hidden = true;
     state.pickedCategory = editEntry.category || 'Experiment';
     els.titleInput.value = editEntry.title || '';
@@ -377,7 +408,7 @@ function openEntryDialog(editEntry = null) {
     els.aiSummaryInput.value = editEntry.ai_summary || '';
   } else {
     state.editingId = null;
-    els.dialogTitle.textContent = 'New entry';
+    els.dialogTitle.textContent = 'New note';
     els.uploadBlock.hidden = false;
     state.pickedCategory = state.filters.category || 'Experiment';
   }
@@ -496,6 +527,7 @@ els.entryForm.addEventListener('submit', async (e) => {
         ai_summary: els.aiSummaryInput.value.trim(),
         category: state.pickedCategory
       });
+      showToast('Note updated');
     } else {
       const created = await createEntry(
         {
@@ -509,13 +541,14 @@ els.entryForm.addEventListener('submit', async (e) => {
         state.pendingFile
       );
       state.selectedId = created.id;
+      showToast('Planted in your vault');
     }
 
     els.entryDialog.close();
     await loadEntries(true);
   } catch (err) {
     els.dialogStatus.classList.add('is-error');
-    els.dialogStatus.textContent = err.message || 'Could not save entry';
+    els.dialogStatus.textContent = err.message || 'Could not save note';
   } finally {
     els.saveEntryBtn.disabled = false;
   }
@@ -562,6 +595,7 @@ els.readerPanel.addEventListener('change', async (e) => {
     const entry = state.entries.find((i) => i.id === state.selectedId);
     if (!entry) return;
     await updateEntry(entry.id, { category: e.target.value });
+    showToast(`Moved to ${e.target.value}`);
     await loadEntries(true);
   }
 });
@@ -577,6 +611,7 @@ els.readerPanel.addEventListener('click', async (e) => {
 
   if (e.target.closest('#deleteEntryBtn')) {
     await deleteEntry(entry.id);
+    showToast('Note removed');
     await loadEntries(false);
     return;
   }
@@ -614,13 +649,16 @@ els.saveGeminiKeyBtn.addEventListener('click', () => {
   setSavedGeminiKey(els.geminiKeyInput.value);
   els.optionsMenu.hidden = true;
   els.optionsMenuBtn.setAttribute('aria-expanded', 'false');
+  showToast('Gemini key saved');
 });
 
 els.toggleSamplesBtn.addEventListener('click', async () => {
   if (state.hasSamples) {
     await clearSampleEntries();
+    showToast('Sample notes cleared');
   } else {
     await restoreSampleEntries();
+    showToast('Sample notes loaded');
   }
   els.optionsMenu.hidden = true;
   await loadEntries(false);
@@ -646,8 +684,9 @@ els.importBackupInput.addEventListener('change', async () => {
   const file = els.importBackupInput.files?.[0];
   if (!file) return;
   try {
-    await importVaultBackupJson(await file.text());
+    const count = await importVaultBackupJson(await file.text());
     els.optionsMenu.hidden = true;
+    showToast(`Imported ${count} notes`);
     await loadEntries(false);
   } finally {
     els.importBackupInput.value = '';

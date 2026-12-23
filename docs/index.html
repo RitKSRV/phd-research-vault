@@ -3,19 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Simple PhD research vault for papers, spreadsheets, figures, and notes." />
+  <meta name="description" content="Cozy PhD research notebook for papers, spreadsheets, figures, and discoveries." />
   <title>LabNote Vault: Research and Literature Recall</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Delicate Watercolor Flowers Along the Left Margin -->
+  <div class="floral-margin" aria-hidden="true">
+    <img src="./floral-left.png" alt="" />
+  </div>
+
   <div class="app-shell">
-    <!-- Clean Minimal Header -->
+    <!-- Cozy Minimal Header -->
     <header class="topbar">
       <div class="brand-group">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5.4a2 2 0 0 1-.5 1.3L5.4 15a3.5 3.5 0 0 0 2.6 5.8h8a3.5 3.5 0 0 0 2.6-5.8l-4.1-5.3a2 2 0 0 1-.5-1.3V3"/><path d="M7.5 14.5h9"/></svg>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2.3" />
+            <path d="M12 4.2a2.9 2.9 0 0 1 2.5 4.4A2.9 2.9 0 0 1 19 12a2.9 2.9 0 0 1-3.3 2.9 2.9 2.9 0 0 1-3.7 4.1 2.9 2.9 0 0 1-3.7-4.1A2.9 2.9 0 0 1 5 12a2.9 2.9 0 0 1 4.5-3.4A2.9 2.9 0 0 1 12 4.2Z" />
+          </svg>
         </span>
-        <h1 class="brand-title">LabNote Vault</h1>
+        <div>
+          <h1 class="brand-title">LabNote Vault</h1>
+          <p class="brand-tagline">A cozy corner for papers, notes, and discoveries</p>
+        </div>
       </div>
 
       <div class="topbar-actions">
@@ -23,8 +34,8 @@
           Options
         </button>
         <button type="button" id="newEntryBtn" class="btn btn-primary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span>New entry</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New note</span>
         </button>
 
         <!-- Quiet Popover Menu for Backup, Sample Files & Optional Gemini Key -->
@@ -74,14 +85,20 @@
       <section class="list-panel" aria-label="Entries">
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <h2 class="empty-title">No entries here yet</h2>
-          <p class="empty-copy">Click New entry to drop a PDF, Excel sheet, image, or link.</p>
-          <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first entry</button>
+          <div class="empty-blossom" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="2.2" />
+              <path d="M12 4.2a2.9 2.9 0 0 1 2.5 4.4A2.9 2.9 0 0 1 19 12a2.9 2.9 0 0 1-3.3 2.9 2.9 2.9 0 0 1-3.7 4.1 2.9 2.9 0 0 1-3.7-4.1A2.9 2.9 0 0 1 5 12a2.9 2.9 0 0 1 4.5-3.4A2.9 2.9 0 0 1 12 4.2Z" />
+            </svg>
+          </div>
+          <h2 class="empty-title">Nothing planted here yet</h2>
+          <p class="empty-copy">Click New note to drop a paper, spreadsheet, figure, or link.</p>
+          <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first note</button>
         </div>
       </section>
 
       <section id="readerPanel" class="reader-panel" aria-label="Entry details and document reader">
-        <div class="reader-empty">Select an entry on the left to read notes and view the attached document.</div>
+        <div class="reader-empty">Pick any note on the left to read your takeaway and view the paper.</div>
       </section>
     </main>
   </div>
@@ -90,7 +107,7 @@
   <dialog id="entryDialog" class="entry-dialog" aria-labelledby="dialogTitle">
     <form id="entryForm">
       <div class="dialog-header">
-        <h2 id="dialogTitle" class="dialog-title">New entry</h2>
+        <h2 id="dialogTitle" class="dialog-title">New note</h2>
         <button type="button" id="closeDialogBtn" class="btn btn-ghost btn-sm">Close</button>
       </div>
 
@@ -162,11 +179,19 @@
         <span id="dialogStatus" class="dialog-status" role="status"></span>
         <div class="topbar-actions">
           <button type="button" id="cancelDialogBtn" class="btn btn-ghost">Cancel</button>
-          <button type="submit" id="saveEntryBtn" class="btn btn-primary">Save entry</button>
+          <button type="submit" id="saveEntryBtn" class="btn btn-primary">Save note</button>
         </div>
       </div>
     </form>
   </dialog>
+
+  <div id="saveToast" class="save-toast" role="status" aria-live="polite">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="2" />
+      <path d="M12 4.5a2.8 2.8 0 0 1 2.4 4.2A2.8 2.8 0 0 1 18.8 12a2.8 2.8 0 0 1-3.2 2.8 2.8 2.8 0 0 1-3.6 3.9 2.8 2.8 0 0 1-3.6-3.9A2.8 2.8 0 0 1 5.2 12a2.8 2.8 0 0 1 4.4-3.3A2.8 2.8 0 0 1 12 4.5Z" />
+    </svg>
+    <span id="saveToastText">Saved to your vault</span>
+  </div>
 
   <script type="module" src="./app.js"></script>
 </body>
