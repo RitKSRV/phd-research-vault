@@ -9,6 +9,11 @@ import {
   exportVaultBackupJson,
   importVaultBackupJson
 } from './storage.js';
+import {
+  generateAiFileSummary,
+  getSavedGeminiKey,
+  setSavedGeminiKey
+} from './summarizer.js';
 
 const state = {
   entries: [],
@@ -29,7 +34,8 @@ const state = {
   },
   selectedId: null,
   editingId: null,
-  pendingFile: null
+  pendingFile: null,
+  isAutoAiSummary: false
 };
 
 const els = {
@@ -48,6 +54,12 @@ const els = {
   titleInput: document.getElementById('titleInput'),
   locationInput: document.getElementById('locationInput'),
   findingInput: document.getElementById('findingInput'),
+  aiSummaryInput: document.getElementById('aiSummaryInput'),
+  regenerateAiBtn: document.getElementById('regenerateAiBtn'),
+  toggleAiKeyBtn: document.getElementById('toggleAiKeyBtn'),
+  aiKeyDrawer: document.getElementById('aiKeyDrawer'),
+  geminiKeyInput: document.getElementById('geminiKeyInput'),
+  saveGeminiKeyBtn: document.getElementById('saveGeminiKeyBtn'),
   categorySelect: document.getElementById('categorySelect'),
   topicInput: document.getElementById('topicInput'),
   topicSuggestions: document.getElementById('topicSuggestions'),
@@ -290,6 +302,7 @@ function renderFeed() {
           </div>
           <h3 class="entry-title">${entry.pinned ? '★ ' : ''}${escapeHtml(entry.title)}</h3>
           <p class="entry-finding">${escapeHtml(entry.finding)}</p>
+          ${entry.ai_summary ? `<p class="entry-ai-summary"><strong>AI summary:</strong> ${escapeHtml(entry.ai_summary)}</p>` : ''}
           ${
             hasTags
               ? `<div class="entry-tags">
@@ -439,6 +452,10 @@ function renderInspector() {
           <label class="field-label" for="editFinding">Key line, data, or note</label>
           <textarea id="editFinding" class="textarea" rows="3" required>${escapeHtml(entry.finding)}</textarea>
         </div>
+        <div class="field">
+          <label class="field-label" for="editAiSummary">AI-generated summary</label>
+          <textarea id="editAiSummary" class="textarea ai-summary-box" rows="3">${escapeHtml(entry.ai_summary || '')}</textarea>
+        </div>
         <div class="field-row">
           <div class="field">
             <label class="field-label" for="editCategory">Category</label>
@@ -488,6 +505,15 @@ function renderInspector() {
         <p class="detail-text">${escapeHtml(entry.finding)}</p>
       </div>
 
+      ${
+        entry.ai_summary
+          ? `<div class="detail-block detail-block-ai">
+              <p class="detail-label">AI-generated summary</p>
+              <p class="detail-text">${escapeHtml(entry.ai_summary)}</p>
+            </div>`
+          : ''
+      }
+
       <div class="meta-grid">
         <div class="meta-cell">
           <div class="meta-cell-label">Category</div>
@@ -508,18 +534,59 @@ function renderInspector() {
   `;
 }
 
+function updateAiKeyButtonLabel() {
+  const hasKey = Boolean(getSavedGeminiKey());
+  els.toggleAiKeyBtn.textContent = hasKey ? 'Gemini key active' : 'Gemini key (optional)';
+}
+
+async function runAiSummarize(force = false) {
+  const file = state.pendingFile;
+  if (!file) return;
+  const currentAi = els.aiSummaryInput.value.trim();
+  if (!force && currentAi && !state.isAutoAiSummary) return;
+
+  els.formStatus.classList.remove('is-error');
+  els.formStatus.textContent = `Generating AI summary for ${file.name}…`;
+  els.regenerateAiBtn.disabled = true;
+  try {
+    const { summary, engine, suggestedTitle } = await generateAiFileSummary(file, els.locationInput.value.trim());
+    if (state.pendingFile !== file) return;
+    if (summary) {
+      els.aiSummaryInput.value = summary;
+      state.isAutoAiSummary = true;
+    }
+    if (suggestedTitle && (!els.titleInput.value.trim() || els.titleInput.dataset.autoTitle === '1')) {
+      els.titleInput.value = suggestedTitle;
+      els.titleInput.dataset.autoTitle = '1';
+    }
+    els.formStatus.textContent = `AI summary ready (${engine || 'Auto-extracted'}). Add your key line or note and save.`;
+  } catch {
+    els.formStatus.textContent = 'File attached. You can type or edit the summary manually.';
+  } finally {
+    els.regenerateAiBtn.disabled = false;
+  }
+}
+
 function setPendingFile(file) {
   state.pendingFile = file || null;
   if (file) {
     els.selectedFilePill.hidden = false;
+    els.regenerateAiBtn.hidden = false;
     els.selectedFileName.textContent = `${file.name} (${formatBytes(file.size)})`;
-    if (!els.titleInput.value.trim()) {
+    if (!els.titleInput.value.trim() || els.titleInput.dataset.autoTitle === '1') {
       els.titleInput.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      els.titleInput.dataset.autoTitle = '1';
     }
+    runAiSummarize(false);
   } else {
     els.selectedFilePill.hidden = true;
+    els.regenerateAiBtn.hidden = true;
     els.selectedFileName.textContent = '';
     els.fileInput.value = '';
+    if (state.isAutoAiSummary) {
+      els.aiSummaryInput.value = '';
+      state.isAutoAiSummary = false;
+    }
   }
 }
 
@@ -559,6 +626,45 @@ els.fileInput.addEventListener('change', () => {
 els.clearFileBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   setPendingFile(null);
+});
+
+els.aiSummaryInput.addEventListener('input', () => {
+  state.isAutoAiSummary = false;
+});
+
+els.titleInput.addEventListener('input', () => {
+  els.titleInput.dataset.autoTitle = '0';
+});
+
+els.regenerateAiBtn.addEventListener('click', () => {
+  runAiSummarize(true);
+});
+
+els.toggleAiKeyBtn.addEventListener('click', () => {
+  const open = els.aiKeyDrawer.hidden;
+  els.aiKeyDrawer.hidden = !open;
+  if (open) {
+    els.geminiKeyInput.value = getSavedGeminiKey();
+    els.geminiKeyInput.focus();
+  }
+});
+
+els.saveGeminiKeyBtn.addEventListener('click', () => {
+  setSavedGeminiKey(els.geminiKeyInput.value);
+  els.aiKeyDrawer.hidden = true;
+  updateAiKeyButtonLabel();
+  if (state.pendingFile) {
+    runAiSummarize(true);
+  }
+});
+
+let locationAiTimer = null;
+els.locationInput.addEventListener('input', () => {
+  if (!state.pendingFile || !state.isAutoAiSummary) return;
+  clearTimeout(locationAiTimer);
+  locationAiTimer = setTimeout(() => {
+    runAiSummarize(true);
+  }, 350);
 });
 
 ['dragenter', 'dragover'].forEach((evt) => {
@@ -615,6 +721,7 @@ els.captureForm.addEventListener('submit', async (e) => {
         source_url: els.sourceUrlInput.value.trim(),
         location_ref: els.locationInput.value.trim(),
         finding: els.findingInput.value.trim(),
+        ai_summary: els.aiSummaryInput.value.trim(),
         category: els.categorySelect.value,
         topic: els.topicInput.value.trim()
       },
@@ -622,6 +729,8 @@ els.captureForm.addEventListener('submit', async (e) => {
     );
 
     els.captureForm.reset();
+    els.titleInput.dataset.autoTitle = '0';
+    state.isAutoAiSummary = false;
     setPendingFile(null);
     els.formStatus.textContent = 'Saved in browser IndexedDB.';
     state.selectedId = created.id;
@@ -655,12 +764,14 @@ document.addEventListener('keydown', (e) => {
 els.facetRail.addEventListener('click', async (e) => {
   if (e.target.closest('#clearSamplesBtn')) {
     await clearSampleEntries();
-    await loadEntries(false);
+    updateAiKeyButtonLabel();
+await loadEntries(false);
     return;
   }
   if (e.target.closest('#restoreSamplesBtn')) {
     await restoreSampleEntries();
-    await loadEntries(false);
+    updateAiKeyButtonLabel();
+await loadEntries(false);
     return;
   }
   if (e.target.closest('#exportBackupBtn')) {
@@ -694,7 +805,8 @@ els.facetRail.addEventListener('click', async (e) => {
     if (key === 'category') state.filters.pinned = false;
     state.filters[key] = state.filters[key] === val ? '' : val;
   }
-  await loadEntries(false);
+  updateAiKeyButtonLabel();
+await loadEntries(false);
 });
 
 els.importBackupInput.addEventListener('change', async () => {
@@ -705,7 +817,8 @@ els.importBackupInput.addEventListener('change', async () => {
     const count = await importVaultBackupJson(text);
     els.formStatus.classList.remove('is-error');
     els.formStatus.textContent = `Imported ${count} entries from backup.`;
-    await loadEntries(false);
+    updateAiKeyButtonLabel();
+await loadEntries(false);
   } catch (err) {
     els.formStatus.classList.add('is-error');
     els.formStatus.textContent = err.message || 'Backup import failed';
@@ -784,7 +897,8 @@ els.inspectorContent.addEventListener('click', async (e) => {
   if (e.target.closest('#deleteEntryBtn')) {
     await deleteEntry(entry.id);
     state.editingId = null;
-    await loadEntries(false);
+    updateAiKeyButtonLabel();
+await loadEntries(false);
     return;
   }
 
@@ -821,6 +935,7 @@ els.inspectorContent.addEventListener('submit', async (e) => {
     location_ref: document.getElementById('editLocation').value.trim(),
     source_url: document.getElementById('editUrl').value.trim(),
     finding: document.getElementById('editFinding').value.trim(),
+    ai_summary: document.getElementById('editAiSummary').value.trim(),
     category: document.getElementById('editCategory').value,
     topic: document.getElementById('editTopic').value.trim()
   });
@@ -828,4 +943,5 @@ els.inspectorContent.addEventListener('submit', async (e) => {
   await loadEntries(true);
 });
 
+updateAiKeyButtonLabel();
 await loadEntries(false);

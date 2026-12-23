@@ -14,6 +14,7 @@ create table if not exists public.research_entries (
   location_ref text default '',
   page_number integer,
   finding text not null,
+  ai_summary text default '',
   topic text default '',
   category text not null default 'Experiment' check (category in ('Experiment', 'Material', 'Literature', 'Fun Purpose')),
   pinned boolean not null default false,

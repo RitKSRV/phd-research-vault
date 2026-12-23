@@ -6,6 +6,7 @@ const DB_VERSION = 1;
 const STORE_ENTRIES = 'entries';
 const META_SEEDED_KEY = 'labnote_vault_seeded_v1';
 const META_SCHEMA_V2_KEY = 'labnote_vault_categories_v2';
+const META_SCHEMA_V3_KEY = 'labnote_vault_ai_summary_v3';
 
 export const CATEGORIES = ['Experiment', 'Material', 'Literature', 'Fun Purpose'];
 
@@ -155,7 +156,13 @@ async function inflateRawBytes(uint8Slice) {
   return new Uint8Array(buf);
 }
 
-async function unzipXlsxInBrowser(arrayBuffer) {
+export async function unzipEntriesInBrowser(
+  arrayBuffer,
+  filterFn = (name) =>
+    name === 'xl/workbook.xml' ||
+    name === 'xl/sharedStrings.xml' ||
+    (name.startsWith('xl/worksheets/sheet') && name.endsWith('.xml'))
+) {
   const view = new DataView(arrayBuffer);
   const bytes = new Uint8Array(arrayBuffer);
   const decoder = new TextDecoder('utf-8');
@@ -185,9 +192,7 @@ async function unzipXlsxInBrowser(arrayBuffer) {
     const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
 
     if (
-      (name === 'xl/workbook.xml' ||
-        name === 'xl/sharedStrings.xml' ||
-        (name.startsWith('xl/worksheets/sheet') && name.endsWith('.xml'))) &&
+      filterFn(name) &&
       localOffset + 30 <= bytes.length &&
       view.getUint32(localOffset, true) === 0x04034b50
     ) {
@@ -212,7 +217,7 @@ async function unzipXlsxInBrowser(arrayBuffer) {
   return entries;
 }
 
-async function parseSpreadsheetFile(file) {
+export async function parseSpreadsheetFile(file) {
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.csv')) {
     return parseCsvRows(await file.text(), ',');
@@ -222,7 +227,7 @@ async function parseSpreadsheetFile(file) {
   }
   if (lower.endsWith('.xlsx')) {
     try {
-      const zip = await unzipXlsxInBrowser(await file.arrayBuffer());
+      const zip = await unzipEntriesInBrowser(await file.arrayBuffer());
       if (!zip.size) return null;
 
       let sheetName = 'Sheet 1';
@@ -301,6 +306,8 @@ function buildSeedSamples() {
       page_number: 19,
       finding:
         'Co-injecting ssODN donor at 100 ng/uL with gRNA plasmid (100 ng/uL) into vasa-Cas9 embryos yielded 22.4% germline HDR transmission when recovered at 25 C under halocarbon oil 27.',
+      ai_summary:
+        '20-page PDF (focused on Page 19): Details programmable RNA-guided Cas9 germline cleavage in Drosophila via NHEJ and HDR pathways, specifying pre-blastoderm embryo microinjection of 60 nt symmetric-arm ssODN donors (100 ng/uL) recovered at 25 C.',
       topic: 'Embryo Microinjection',
       category: 'Experiment',
       pinned: true,
@@ -322,6 +329,8 @@ function buildSeedSamples() {
       page_number: null,
       finding:
         'Single-fly homogenate in 50 uL squishing buffer (10 mM Tris-HCl pH 8.2, 1 mM EDTA, 25 mM NaCl, 200 ug/mL Proteinase K): 37 C for 30 min, then 95 C for 2 min to inactivate Proteinase K.',
+      ai_summary:
+        'Protocol reference link covering rapid single-fly genomic DNA preparation and PCR genotyping parameters for screening CRISPR-edited F1 Drosophila progeny.',
       topic: 'Buffer & Reagents',
       category: 'Material',
       pinned: false,
@@ -343,6 +352,8 @@ function buildSeedSamples() {
       page_number: null,
       finding:
         'lig4[169] NHEJ-deficient background at 100 ng/uL ssODN increased HDR-positive progeny to 31.8% without the embryo toxicity seen at 250 ng/uL.',
+      ai_summary:
+        'Dataset "F2_HDR_Assay" contains 6 rows across 7 columns (Cross_ID, Genotype_Line, Donor_ng_uL, Temp_C, G0_Fertile, HDR_Positive_Pct, Lab_Notes). Key ranges: Donor_ng_uL ranges from 50 to 250; HDR_Positive_Pct ranges from 8.4 to 31.8.',
       topic: 'Dosage & Survival Sheet',
       category: 'Literature',
       pinned: true,
@@ -364,6 +375,8 @@ function buildSeedSamples() {
       page_number: null,
       finding:
         '2% TAE agarose gel at 110V for 35 min cleanly resolved the 618 bp HDR knock-in band from the 420 bp wild-type allele with zero primer dimers.',
+      ai_summary:
+        'Vector figure "PCR_Genotyping_Gel_Fig3B.svg" annotations: Fig 3B Single-Fly Genotyping PCR Gel (2% Agarose, TAE, 110V, 35 min) comparing WT (420 bp), Het Knock-in, Homozygous HDR (618 bp), and lig4[169] HDR lanes.',
       topic: 'Gel Photography',
       category: 'Fun Purpose',
       pinned: false,
@@ -390,6 +403,7 @@ function hydrateRecord(record) {
   }
   return {
     ...record,
+    ai_summary: record.ai_summary || '',
     category,
     file_url: fileUrl
   };
@@ -408,8 +422,9 @@ export async function ensureVaultReady() {
     await txPromise(tx);
     localStorage.setItem(META_SEEDED_KEY, '1');
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
-  } else if (!localStorage.getItem(META_SCHEMA_V2_KEY)) {
-    // Migrate existing v1 IndexedDB entries to v2 categories and prune removed fields
+    localStorage.setItem(META_SCHEMA_V3_KEY, '1');
+  } else if (!localStorage.getItem(META_SCHEMA_V2_KEY) || !localStorage.getItem(META_SCHEMA_V3_KEY)) {
+    // Migrate existing IndexedDB entries to categories + ai_summary
     const freshSamplesById = new Map(buildSeedSamples().map((s) => [s.id, s]));
     const tx = db.transaction(STORE_ENTRIES, 'readwrite');
     const store = tx.objectStore(STORE_ENTRIES);
@@ -420,6 +435,7 @@ export async function ensureVaultReady() {
       } else {
         const migrated = {
           ...item,
+          ai_summary: item.ai_summary || '',
           category: normalizeCategory(item.category, item.status)
         };
         delete migrated.status;
@@ -431,6 +447,7 @@ export async function ensureVaultReady() {
     }
     await txPromise(tx);
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
+    localStorage.setItem(META_SCHEMA_V3_KEY, '1');
   }
 
   db.close();
@@ -459,6 +476,7 @@ export async function queryEntries(filters = {}) {
         row.title,
         row.location_ref,
         row.finding,
+        row.ai_summary,
         row.category,
         row.topic,
         row.file_name,
@@ -562,6 +580,7 @@ export async function createEntry(input, file = null) {
     location_ref: locationRef,
     page_number: pageNumber,
     finding: finding || 'Source uploaded for review.',
+    ai_summary: (input.ai_summary || '').trim(),
     topic: (input.topic || '').trim(),
     category: normalizeCategory(input.category, input.status),
     pinned: Boolean(input.pinned),
@@ -597,6 +616,7 @@ export async function updateEntry(id, patch) {
     location_ref: locationRef,
     page_number: extractPageNumber(locationRef),
     finding: patch.finding !== undefined ? String(patch.finding).trim() : existing.finding,
+    ai_summary: patch.ai_summary !== undefined ? String(patch.ai_summary).trim() : (existing.ai_summary || ''),
     topic: patch.topic !== undefined ? String(patch.topic).trim() : existing.topic,
     category:
       patch.category !== undefined

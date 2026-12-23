@@ -98,9 +98,36 @@
               <textarea
                 id="findingInput"
                 class="textarea"
-                rows="3"
+                rows="2"
                 placeholder="Example: ssODN donor at 100 ng/uL recovered at 25 C gave 22.4% HDR knock-in efficiency."
                 required
+              ></textarea>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="aiSummaryInput">AI-generated summary</label>
+                <div class="inline-actions">
+                  <button type="button" id="regenerateAiBtn" class="btn btn-ghost btn-sm" hidden>Regenerate</button>
+                  <button type="button" id="toggleAiKeyBtn" class="btn btn-ghost btn-sm">Gemini key (optional)</button>
+                </div>
+              </div>
+              <div id="aiKeyDrawer" class="ai-key-bar" hidden>
+                <label for="geminiKeyInput" class="sr-only">Google Gemini API Key</label>
+                <input
+                  id="geminiKeyInput"
+                  class="input"
+                  type="password"
+                  placeholder="Paste Gemini API key (saved only in this browser)…"
+                  autocomplete="off"
+                />
+                <button type="button" id="saveGeminiKeyBtn" class="btn btn-secondary btn-sm">Save key</button>
+              </div>
+              <textarea
+                id="aiSummaryInput"
+                class="textarea ai-summary-box"
+                rows="2"
+                placeholder="Attach a PDF, Excel sheet, Word doc, or image to auto-generate an AI summary…"
               ></textarea>
             </div>
 

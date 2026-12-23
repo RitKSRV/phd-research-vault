@@ -417,6 +417,35 @@ textarea {
   gap: 0.25rem;
 }
 
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ai-key-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.25rem;
+}
+
+.ai-key-bar[hidden] {
+  display: none;
+}
+
+.ai-summary-box {
+  background-color: var(--bg-rail);
+}
+
 .field-label {
   font-size: 0.8125rem;
   font-weight: 550;
@@ -700,6 +729,19 @@ textarea {
   color: var(--ink-primary);
   line-height: 1.5;
   max-width: 72ch;
+}
+
+.entry-ai-summary {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+  max-width: 72ch;
+}
+
+.detail-block-ai {
+  background-color: var(--bg-rail);
+  border-color: var(--border-strong);
 }
 
 .entry-tags {
