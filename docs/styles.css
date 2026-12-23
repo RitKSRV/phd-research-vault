@@ -417,13 +417,6 @@ textarea {
   gap: 0.25rem;
 }
 
-.field-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
 .field-label {
   font-size: 0.8125rem;
   font-weight: 550;

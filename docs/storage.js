@@ -155,13 +155,7 @@ async function inflateRawBytes(uint8Slice) {
   return new Uint8Array(buf);
 }
 
-export async function unzipEntriesInBrowser(
-  arrayBuffer,
-  filterFn = (name) =>
-    name === 'xl/workbook.xml' ||
-    name === 'xl/sharedStrings.xml' ||
-    (name.startsWith('xl/worksheets/sheet') && name.endsWith('.xml'))
-) {
+async function unzipXlsxInBrowser(arrayBuffer) {
   const view = new DataView(arrayBuffer);
   const bytes = new Uint8Array(arrayBuffer);
   const decoder = new TextDecoder('utf-8');
@@ -191,7 +185,9 @@ export async function unzipEntriesInBrowser(
     const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
 
     if (
-      filterFn(name) &&
+      (name === 'xl/workbook.xml' ||
+        name === 'xl/sharedStrings.xml' ||
+        (name.startsWith('xl/worksheets/sheet') && name.endsWith('.xml'))) &&
       localOffset + 30 <= bytes.length &&
       view.getUint32(localOffset, true) === 0x04034b50
     ) {
@@ -216,7 +212,7 @@ export async function unzipEntriesInBrowser(
   return entries;
 }
 
-export async function parseSpreadsheetFile(file) {
+async function parseSpreadsheetFile(file) {
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.csv')) {
     return parseCsvRows(await file.text(), ',');
@@ -226,7 +222,7 @@ export async function parseSpreadsheetFile(file) {
   }
   if (lower.endsWith('.xlsx')) {
     try {
-      const zip = await unzipEntriesInBrowser(await file.arrayBuffer());
+      const zip = await unzipXlsxInBrowser(await file.arrayBuffer());
       if (!zip.size) return null;
 
       let sheetName = 'Sheet 1';

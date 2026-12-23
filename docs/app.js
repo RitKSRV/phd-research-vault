@@ -9,7 +9,6 @@ import {
   exportVaultBackupJson,
   importVaultBackupJson
 } from './storage.js';
-import { generateFileSummary } from './summarizer.js';
 
 const state = {
   entries: [],
@@ -30,8 +29,7 @@ const state = {
   },
   selectedId: null,
   editingId: null,
-  pendingFile: null,
-  isAutoSummary: false
+  pendingFile: null
 };
 
 const els = {
@@ -50,7 +48,6 @@ const els = {
   titleInput: document.getElementById('titleInput'),
   locationInput: document.getElementById('locationInput'),
   findingInput: document.getElementById('findingInput'),
-  resummarizeBtn: document.getElementById('resummarizeBtn'),
   categorySelect: document.getElementById('categorySelect'),
   topicInput: document.getElementById('topicInput'),
   topicSuggestions: document.getElementById('topicSuggestions'),
@@ -439,7 +436,7 @@ function renderInspector() {
           </div>
         </div>
         <div class="field">
-          <label class="field-label" for="editFinding">Summary of attached file</label>
+          <label class="field-label" for="editFinding">Key line, data, or note</label>
           <textarea id="editFinding" class="textarea" rows="3" required>${escapeHtml(entry.finding)}</textarea>
         </div>
         <div class="field-row">
@@ -487,7 +484,7 @@ function renderInspector() {
 
     <div class="inspector-body">
       <div class="detail-block">
-        <p class="detail-label">Summary of attached file</p>
+        <p class="detail-label">Key line, data, or note</p>
         <p class="detail-text">${escapeHtml(entry.finding)}</p>
       </div>
 
@@ -511,51 +508,18 @@ function renderInspector() {
   `;
 }
 
-async function runAutoSummarize(force = false) {
-  const file = state.pendingFile;
-  if (!file) return;
-  const currentText = els.findingInput.value.trim();
-  if (!force && currentText && !state.isAutoSummary) return;
-
-  els.formStatus.classList.remove('is-error');
-  els.formStatus.textContent = `Generating summary for ${file.name}…`;
-  try {
-    const { summary, suggestedTitle } = await generateFileSummary(file, els.locationInput.value.trim());
-    if (state.pendingFile !== file) return;
-    if (summary) {
-      els.findingInput.value = summary;
-      state.isAutoSummary = true;
-    }
-    if (suggestedTitle && (!els.titleInput.value.trim() || els.titleInput.dataset.autoTitle === '1')) {
-      els.titleInput.value = suggestedTitle;
-      els.titleInput.dataset.autoTitle = '1';
-    }
-    els.formStatus.textContent = 'Summary auto-generated from attached file (you can edit before saving).';
-  } catch {
-    els.formStatus.textContent = 'File attached. Add or edit summary before saving.';
-  }
-}
-
 function setPendingFile(file) {
   state.pendingFile = file || null;
   if (file) {
     els.selectedFilePill.hidden = false;
-    els.resummarizeBtn.hidden = false;
     els.selectedFileName.textContent = `${file.name} (${formatBytes(file.size)})`;
-    if (!els.titleInput.value.trim() || els.titleInput.dataset.autoTitle === '1') {
+    if (!els.titleInput.value.trim()) {
       els.titleInput.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
-      els.titleInput.dataset.autoTitle = '1';
     }
-    runAutoSummarize(false);
   } else {
     els.selectedFilePill.hidden = true;
-    els.resummarizeBtn.hidden = true;
     els.selectedFileName.textContent = '';
     els.fileInput.value = '';
-    if (state.isAutoSummary) {
-      els.findingInput.value = '';
-      state.isAutoSummary = false;
-    }
   }
 }
 
@@ -595,27 +559,6 @@ els.fileInput.addEventListener('change', () => {
 els.clearFileBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   setPendingFile(null);
-});
-
-els.findingInput.addEventListener('input', () => {
-  state.isAutoSummary = false;
-});
-
-els.titleInput.addEventListener('input', () => {
-  els.titleInput.dataset.autoTitle = '0';
-});
-
-els.resummarizeBtn.addEventListener('click', () => {
-  runAutoSummarize(true);
-});
-
-let locationSummaryTimer = null;
-els.locationInput.addEventListener('input', () => {
-  if (!state.pendingFile || !state.isAutoSummary) return;
-  clearTimeout(locationSummaryTimer);
-  locationSummaryTimer = setTimeout(() => {
-    runAutoSummarize(true);
-  }, 320);
 });
 
 ['dragenter', 'dragover'].forEach((evt) => {
@@ -679,8 +622,6 @@ els.captureForm.addEventListener('submit', async (e) => {
     );
 
     els.captureForm.reset();
-    els.titleInput.dataset.autoTitle = '0';
-    state.isAutoSummary = false;
     setPendingFile(null);
     els.formStatus.textContent = 'Saved in browser IndexedDB.';
     state.selectedId = created.id;
