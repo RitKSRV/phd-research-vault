@@ -14,6 +14,11 @@ import {
   getSavedGeminiKey,
   setSavedGeminiKey
 } from './summarizer.js';
+import {
+  PHD_AFFIRMATIONS,
+  getCachedNeuroHighlights,
+  fetchFreshDrosophilaNeuroHighlights
+} from './neuro-feed.js';
 
 const MIFFY_THEMES = [
   { id: 'classic-white', label: 'Miffy White' },
@@ -47,6 +52,10 @@ const state = {
   pendingFile: null,
   isAutoAiSummary: false,
   quoteIdx: 0,
+  affirmationIdx: Math.floor(Math.random() * PHD_AFFIRMATIONS.length),
+  neuroHighlights: getCachedNeuroHighlights(),
+  neuroIdx: 0,
+  timerDurationMinutes: 25,
   timerSeconds: 25 * 60,
   timerRunning: false,
   timerHandle: null
@@ -59,6 +68,18 @@ const els = {
   themeCycleLabel: document.getElementById('themeCycleLabel'),
   coffeeTimerBtn: document.getElementById('coffeeTimerBtn'),
   coffeeTimerLabel: document.getElementById('coffeeTimerLabel'),
+  timerStateIcon: document.getElementById('timerStateIcon'),
+  coffeeResetBtn: document.getElementById('coffeeResetBtn'),
+  coffeePresetSelect: document.getElementById('coffeePresetSelect'),
+  affirmationText: document.getElementById('affirmationText'),
+  nextAffirmationBtn: document.getElementById('nextAffirmationBtn'),
+  neuroSourceTag: document.getElementById('neuroSourceTag'),
+  neuroTitleLink: document.getElementById('neuroTitleLink'),
+  neuroSummaryText: document.getElementById('neuroSummaryText'),
+  neuroReadBtn: document.getElementById('neuroReadBtn'),
+  nextNeuroBtn: document.getElementById('nextNeuroBtn'),
+  refreshNeuroFeedBtn: document.getElementById('refreshNeuroFeedBtn'),
+  saveNeuroToVaultBtn: document.getElementById('saveNeuroToVaultBtn'),
   optionsMenuBtn: document.getElementById('optionsMenuBtn'),
   optionsMenu: document.getElementById('optionsMenu'),
   exportBackupBtn: document.getElementById('exportBackupBtn'),
@@ -189,37 +210,160 @@ els.miffyBtn.addEventListener('click', () => {
   els.miffySpeech.textContent = MIFFY_QUOTES[state.quoteIdx];
 });
 
+const BASE_DOC_TITLE = 'miffy study vault: papers, notes and coffee';
+const PLAY_ICON_SVG = '<polygon points="6,4 20,12 6,20"/>';
+const PAUSE_ICON_SVG = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+
 function formatTimer(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
   return `${m}:${s}`;
 }
 
+function renderTimerUi() {
+  const fullSeconds = state.timerDurationMinutes * 60;
+  const formatted = formatTimer(state.timerSeconds);
+
+  if (state.timerRunning) {
+    els.coffeeTimerBtn.classList.add('is-brewing');
+    els.coffeeTimerBtn.classList.remove('is-paused');
+    els.timerStateIcon.innerHTML = PAUSE_ICON_SVG;
+    els.coffeeTimerLabel.textContent = `${formatted} Pause`;
+    document.title = `${formatted} • miffy study vault`;
+  } else if (state.timerSeconds < fullSeconds && state.timerSeconds > 0) {
+    els.coffeeTimerBtn.classList.remove('is-brewing');
+    els.coffeeTimerBtn.classList.add('is-paused');
+    els.timerStateIcon.innerHTML = PLAY_ICON_SVG;
+    els.coffeeTimerLabel.textContent = `${formatted} Resume`;
+    document.title = BASE_DOC_TITLE;
+  } else {
+    els.coffeeTimerBtn.classList.remove('is-brewing', 'is-paused');
+    els.timerStateIcon.innerHTML = PLAY_ICON_SVG;
+    els.coffeeTimerLabel.textContent = formatted;
+    document.title = BASE_DOC_TITLE;
+  }
+}
+
+function resetCoffeeTimer(announce = true) {
+  clearInterval(state.timerHandle);
+  state.timerHandle = null;
+  state.timerRunning = false;
+  state.timerSeconds = state.timerDurationMinutes * 60;
+  renderTimerUi();
+  if (announce) {
+    showToast(`Timer restarted (${state.timerDurationMinutes}:00)`);
+  }
+}
+
 els.coffeeTimerBtn.addEventListener('click', () => {
   if (state.timerRunning) {
     clearInterval(state.timerHandle);
+    state.timerHandle = null;
     state.timerRunning = false;
-    els.coffeeTimerBtn.classList.remove('is-brewing');
-    els.coffeeTimerLabel.textContent = `${formatTimer(state.timerSeconds)} Paused`;
+    renderTimerUi();
   } else {
-    if (state.timerSeconds <= 0) state.timerSeconds = 25 * 60;
+    if (state.timerSeconds <= 0) {
+      state.timerSeconds = state.timerDurationMinutes * 60;
+    }
     state.timerRunning = true;
-    els.coffeeTimerBtn.classList.add('is-brewing');
-    els.coffeeTimerLabel.textContent = `${formatTimer(state.timerSeconds)} Brewing…`;
+    renderTimerUi();
     state.timerHandle = setInterval(() => {
       state.timerSeconds = Math.max(0, state.timerSeconds - 1);
       if (state.timerSeconds === 0) {
         clearInterval(state.timerHandle);
+        state.timerHandle = null;
         state.timerRunning = false;
-        els.coffeeTimerBtn.classList.remove('is-brewing');
-        els.coffeeTimerLabel.textContent = '25:00 Coffee break!';
-        els.miffySpeech.textContent = '25 minutes done! Miffy says grab a coffee refill!';
-        showToast('Coffee focus session complete!');
-        state.timerSeconds = 25 * 60;
+        state.timerSeconds = state.timerDurationMinutes * 60;
+        renderTimerUi();
+        els.miffySpeech.textContent = `${state.timerDurationMinutes} minutes complete! Miffy says grab a warm coffee break!`;
+        showToast('Session complete! Time for a stretch');
       } else {
-        els.coffeeTimerLabel.textContent = `${formatTimer(state.timerSeconds)} Brewing…`;
+        renderTimerUi();
       }
     }, 1000);
+  }
+});
+
+els.coffeeResetBtn.addEventListener('click', () => {
+  resetCoffeeTimer(true);
+});
+
+els.coffeePresetSelect.addEventListener('change', () => {
+  state.timerDurationMinutes = Number(els.coffeePresetSelect.value) || 25;
+  resetCoffeeTimer(true);
+});
+
+renderTimerUi();
+
+// Daily Affirmation Box
+function renderAffirmation() {
+  els.affirmationText.textContent = PHD_AFFIRMATIONS[state.affirmationIdx % PHD_AFFIRMATIONS.length];
+}
+
+renderAffirmation();
+
+els.nextAffirmationBtn.addEventListener('click', () => {
+  state.affirmationIdx = (state.affirmationIdx + 1) % PHD_AFFIRMATIONS.length;
+  renderAffirmation();
+});
+
+// Drosophila Neurological Research Highlights Feed
+function renderNeuroHighlight() {
+  const list = state.neuroHighlights;
+  if (!list || !list.length) return;
+  const item = list[state.neuroIdx % list.length];
+  els.neuroSourceTag.textContent = item.isLive ? `${item.source} (New)` : item.source;
+  els.neuroTitleLink.textContent = item.title;
+  els.neuroTitleLink.href = item.url;
+  els.neuroReadBtn.href = item.url;
+  els.neuroSummaryText.textContent = item.summary;
+}
+
+renderNeuroHighlight();
+
+els.nextNeuroBtn.addEventListener('click', () => {
+  if (!state.neuroHighlights.length) return;
+  state.neuroIdx = (state.neuroIdx + 1) % state.neuroHighlights.length;
+  renderNeuroHighlight();
+});
+
+els.refreshNeuroFeedBtn.addEventListener('click', async () => {
+  els.refreshNeuroFeedBtn.disabled = true;
+  els.refreshNeuroFeedBtn.textContent = 'Fetching…';
+  try {
+    state.neuroHighlights = await fetchFreshDrosophilaNeuroHighlights(true);
+    state.neuroIdx = 0;
+    renderNeuroHighlight();
+    showToast('Loaded latest Drosophila neuro papers!');
+  } finally {
+    els.refreshNeuroFeedBtn.disabled = false;
+    els.refreshNeuroFeedBtn.textContent = 'Refresh live';
+  }
+});
+
+els.saveNeuroToVaultBtn.addEventListener('click', async () => {
+  const item = state.neuroHighlights[state.neuroIdx % state.neuroHighlights.length];
+  if (!item) return;
+  const created = await createEntry({
+    title: item.title,
+    source_url: item.url,
+    location_ref: item.source,
+    finding: item.summary,
+    ai_summary: `Drosophila neurological research highlight (${item.source}): ${item.summary}`,
+    category: 'Literature'
+  });
+  state.selectedId = created.id;
+  await loadEntries(true);
+  els.miffySpeech.textContent = 'Saved that Drosophila neuro paper into Literature!';
+  showToast('Saved paper to Literature!');
+});
+
+// Automatically pull latest live Drosophila neuroscience papers in background
+fetchFreshDrosophilaNeuroHighlights(false).then((items) => {
+  if (items && items.length) {
+    state.neuroHighlights = items;
+    state.neuroIdx = Math.floor(Math.random() * Math.min(items.length, 10));
+    renderNeuroHighlight();
   }
 });
 

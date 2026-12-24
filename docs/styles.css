@@ -335,31 +335,249 @@ textarea {
   background-color: var(--bg-yellow-soft);
 }
 
-/* Miffy Yellow Coffee Timer Pill */
-.coffee-timer-btn {
+/* Segmented Miffy Coffee Timer Capsule (Start/Pause + Restart + Duration Preset) */
+.timer-capsule {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-ink);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+}
+
+.timer-play-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.46rem 0.9rem;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--border-ink);
+  gap: 0.38rem;
+  padding: 0.44rem 0.85rem;
+  border: 0;
+  border-right: 1.5px solid var(--border-ink);
   background-color: var(--miffy-yellow);
   color: var(--ink-primary);
   font-family: var(--font-display);
-  font-size: 0.8125rem;
+  font-size: 0.84375rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+              color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.coffee-timer-btn:hover {
-  transform: translateY(-1.5px);
+.timer-play-btn:hover {
+  background-color: var(--bg-yellow-soft);
 }
 
-.coffee-timer-btn.is-brewing {
+.timer-play-btn.is-brewing {
   background-color: var(--miffy-green);
   color: var(--ink-on-dark);
+}
+
+.timer-play-btn.is-paused {
+  background-color: var(--miffy-red);
+  color: var(--ink-on-dark);
+}
+
+.timer-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.44rem 0.72rem;
+  border: 0;
+  border-right: 1.5px solid var(--border-ink);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.78125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.timer-reset-btn:hover {
+  background-color: var(--bg-yellow-soft);
+}
+
+.timer-preset-select {
+  padding: 0.42rem 0.65rem;
+  border: 0;
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.78125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.timer-preset-select:hover {
+  background-color: var(--bg-yellow-soft);
+}
+
+/* Daily Affirmation & Drosophila Neuro Highlights Strip */
+.daily-spark-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
+  gap: 1.15rem;
+  margin-bottom: 1.15rem;
+  align-items: stretch;
+}
+
+.spark-card {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-ink);
+  border-radius: var(--radius-lg);
+  padding: 1.05rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.affirmation-card {
+  background-color: var(--bg-yellow-soft);
+}
+
+.spark-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.spark-meta-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.spark-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.spark-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.badge-affirmation {
+  background-color: var(--miffy-red);
+  color: var(--ink-on-dark);
+}
+
+.badge-neuro {
+  background-color: var(--miffy-blue);
+  color: var(--ink-on-dark);
+}
+
+.neuro-journal-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.58rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-soft-tint);
+  color: var(--ink-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.spark-action-btn {
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spark-action-btn:hover:not(:disabled) {
+  background-color: var(--miffy-yellow);
+  transform: translateY(-1px);
+}
+
+.affirmation-quote {
+  margin: 0.1rem 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.neuro-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.neuro-title a {
+  color: var(--theme-accent);
+  text-decoration: none;
+}
+
+.neuro-title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.neuro-summary {
+  margin: 0;
+  font-size: 0.84375rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.neuro-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-top: 0.2rem;
+  flex-wrap: wrap;
+}
+
+.spark-link {
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--theme-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.spark-save-btn {
+  padding: 0.26rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--miffy-green);
+  color: var(--ink-on-dark);
+  font-family: var(--font-display);
+  font-size: 0.78125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spark-save-btn:hover {
+  background-color: var(--miffy-green-hover);
+  transform: translateY(-1px);
 }
 
 /* Clean Dick Bruna Storybook Buttons */
@@ -1209,6 +1427,7 @@ textarea {
     display: none;
   }
 
+  .daily-spark-grid,
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
