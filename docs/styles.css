@@ -726,8 +726,120 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 1.1rem;
+  padding-bottom: 0.7rem;
   flex-wrap: wrap;
+}
+
+/* Folders Inside Categories Strip */
+.folder-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 1.05rem;
+  flex-wrap: wrap;
+}
+
+.folder-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+}
+
+.folder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.34rem 0.78rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.folder-pill:hover {
+  background-color: var(--bg-yellow-soft);
+  transform: translateY(-1px);
+}
+
+.folder-pill.is-active {
+  background-color: var(--theme-accent);
+  color: var(--ink-on-dark);
+}
+
+.folder-pill-add {
+  background-color: var(--bg-soft-tint);
+}
+
+.folder-pill-cat {
+  font-size: 0.71875rem;
+  opacity: 0.8;
+}
+
+.folder-count {
+  font-size: 0.75rem;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.inline-folder-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.32rem 0.55rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-ink);
+  background-color: var(--bg-surface);
+}
+
+.inline-folder-form[hidden] {
+  display: none;
+}
+
+.folder-cat-select,
+.folder-name-input {
+  padding: 0.3rem 0.58rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-surface);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.folder-name-input {
+  width: 175px;
+}
+
+.folder-chip-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.52rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-soft-tint);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.reader-select-pill {
+  width: auto;
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .category-tabs {

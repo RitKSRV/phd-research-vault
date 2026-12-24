@@ -4,6 +4,9 @@ import {
   createEntry,
   updateEntry,
   deleteEntry,
+  createFolder,
+  renameFolder,
+  deleteFolder,
   clearSampleEntries,
   restoreSampleEntries,
   exportVaultBackupJson,
@@ -39,16 +42,19 @@ const MIFFY_QUOTES = [
 
 const state = {
   entries: [],
+  folders: [],
   totalAll: 0,
   hasSamples: false,
   categoryCounts: {},
   filters: {
     q: '',
-    category: ''
+    category: '',
+    folder: ''
   },
   selectedId: null,
   editingId: null,
   pickedCategory: 'Experiment',
+  renamingFolderId: null,
   pendingFile: null,
   isAutoAiSummary: false,
   quoteIdx: 0,
@@ -91,6 +97,12 @@ const els = {
   newEntryBtn: document.getElementById('newEntryBtn'),
   emptyNewBtn: document.getElementById('emptyNewBtn'),
   categoryTabs: document.getElementById('categoryTabs'),
+  folderPills: document.getElementById('folderPills'),
+  inlineFolderForm: document.getElementById('inlineFolderForm'),
+  inlineFolderCatSelect: document.getElementById('inlineFolderCatSelect'),
+  inlineFolderNameInput: document.getElementById('inlineFolderNameInput'),
+  inlineFolderSaveBtn: document.getElementById('inlineFolderSaveBtn'),
+  inlineFolderCancelBtn: document.getElementById('inlineFolderCancelBtn'),
   searchInput: document.getElementById('searchInput'),
   entryList: document.getElementById('entryList'),
   emptyState: document.getElementById('emptyState'),
@@ -108,6 +120,9 @@ const els = {
   clearFileBtn: document.getElementById('clearFileBtn'),
   sourceUrlInput: document.getElementById('sourceUrlInput'),
   categoryPicker: document.getElementById('categoryPicker'),
+  folderSelect: document.getElementById('folderSelect'),
+  newFolderModalField: document.getElementById('newFolderModalField'),
+  newFolderModalInput: document.getElementById('newFolderModalInput'),
   titleInput: document.getElementById('titleInput'),
   locationInput: document.getElementById('locationInput'),
   findingInput: document.getElementById('findingInput'),
@@ -147,6 +162,10 @@ function categoryClass(category) {
     default:
       return 'cat-experiment';
   }
+}
+
+function folderIconSvg() {
+  return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
 }
 
 // Cute non-laboratory stationery & café icons
@@ -376,6 +395,7 @@ function extractRowNumber(locationRef) {
 async function loadEntries(preserveSelection = true) {
   const data = await queryEntries(state.filters);
   state.entries = data.entries || [];
+  state.folders = data.folders || [];
   state.totalAll = data.totalAll || 0;
   state.hasSamples = Boolean(data.hasSamples);
   state.categoryCounts = data.categoryCounts || {};
@@ -386,6 +406,7 @@ async function loadEntries(preserveSelection = true) {
 
   els.toggleSamplesBtn.textContent = state.hasSamples ? 'Clear sample entries' : 'Load sample entries';
   renderCategoryTabs();
+  renderFolderBar();
   renderList();
   renderReader();
 }
@@ -414,6 +435,78 @@ function renderCategoryTabs() {
     .join('');
 }
 
+function renderFolderBar() {
+  const activeCat = state.filters.category;
+  const visibleFolders = activeCat
+    ? state.folders.filter((f) => f.category === activeCat)
+    : state.folders;
+
+  const allLabel = activeCat ? `All in ${activeCat}` : 'All folders';
+  const pills = [
+    `<button type="button" class="folder-pill ${!state.filters.folder ? 'is-active' : ''}" data-folder-filter="">
+      <span>${escapeHtml(allLabel)}</span>
+    </button>`
+  ];
+
+  for (const f of visibleFolders) {
+    const filterKey = activeCat ? f.name : `${f.category}::${f.name}`;
+    const isActive = state.filters.folder === filterKey || (activeCat && state.filters.folder === f.name);
+    pills.push(`
+      <button
+        type="button"
+        class="folder-pill ${isActive ? 'is-active' : ''}"
+        data-folder-filter="${escapeHtml(filterKey)}"
+        data-folder-id="${escapeHtml(f.id)}"
+        data-folder-cat="${escapeHtml(f.category)}"
+        data-folder-name="${escapeHtml(f.name)}"
+      >
+        ${folderIconSvg()}
+        <span>${escapeHtml(f.name)}</span>
+        ${!activeCat ? `<span class="folder-pill-cat">(${escapeHtml(f.category)})</span>` : ''}
+        <span class="folder-count">${f.count}</span>
+      </button>
+    `);
+  }
+
+  pills.push(`
+    <button type="button" id="openNewFolderInlineBtn" class="folder-pill folder-pill-add">
+      <span>+ New folder</span>
+    </button>
+  `);
+
+  // Show Rename / Delete folder controls when a specific folder is selected
+  let selectedFolderObj = null;
+  if (state.filters.folder && state.filters.folder !== '__unfiled__') {
+    if (state.filters.folder.includes('::')) {
+      const [fc, fn] = state.filters.folder.split('::');
+      selectedFolderObj = state.folders.find((f) => f.category === fc && f.name === fn);
+    } else if (activeCat) {
+      selectedFolderObj = state.folders.find((f) => f.category === activeCat && f.name === state.filters.folder);
+    }
+  }
+
+  if (selectedFolderObj) {
+    pills.push(`
+      <button
+        type="button"
+        class="spark-action-btn"
+        data-rename-folder="${escapeHtml(selectedFolderObj.id)}"
+        data-folder-cat="${escapeHtml(selectedFolderObj.category)}"
+        data-folder-name="${escapeHtml(selectedFolderObj.name)}"
+      >Rename folder</button>
+      <button
+        type="button"
+        class="spark-action-btn"
+        data-delete-folder="${escapeHtml(selectedFolderObj.id)}"
+        data-folder-cat="${escapeHtml(selectedFolderObj.category)}"
+        data-folder-name="${escapeHtml(selectedFolderObj.name)}"
+      >Delete folder</button>
+    `);
+  }
+
+  els.folderPills.innerHTML = pills.join('');
+}
+
 function renderList() {
   if (!state.entries.length) {
     els.entryList.innerHTML = '';
@@ -428,10 +521,13 @@ function renderList() {
       return `
         <li class="entry-item ${selected ? 'is-selected' : ''}" data-id="${escapeHtml(entry.id)}" tabindex="0">
           <div class="entry-item-meta">
-            <span class="category-badge ${categoryClass(entry.category)}">
-              ${categoryIconSvg(entry.category)}
-              ${escapeHtml(entry.category)}
-            </span>
+            <div class="reader-badges">
+              <span class="category-badge ${categoryClass(entry.category)}">
+                ${categoryIconSvg(entry.category)}
+                ${escapeHtml(entry.category)}
+              </span>
+              ${entry.folder ? `<span class="folder-chip-small">${folderIconSvg()} ${escapeHtml(entry.folder)}</span>` : ''}
+            </div>
             ${entry.location_ref ? `<span class="page-tag">${escapeHtml(entry.location_ref)}</span>` : ''}
           </div>
           <h3 class="entry-item-title">${escapeHtml(entry.title)}</h3>
@@ -536,12 +632,25 @@ function renderReader() {
     return;
   }
 
+  const catFolders = state.folders.filter((f) => f.category === entry.category);
+  const folderOptions = [
+    `<option value="" ${!entry.folder ? 'selected' : ''}>No folder</option>`,
+    ...catFolders.map(
+      (f) => `<option value="${escapeHtml(f.name)}" ${entry.folder === f.name ? 'selected' : ''}>Folder: ${escapeHtml(f.name)}</option>`
+    ),
+    `<option value="__new__">+ New folder…</option>`
+  ].join('');
+
   els.readerPanel.innerHTML = `
     <div class="reader-topbar">
       <div class="reader-badges">
         <label for="quickCategorySelect" class="sr-only">Category</label>
-        <select id="quickCategorySelect" class="select" style="width:auto; padding:0.28rem 0.75rem; border-radius:999px; font-size:0.8125rem; font-weight:700;">
+        <select id="quickCategorySelect" class="select reader-select-pill">
           ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${entry.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+        </select>
+        <label for="quickFolderSelect" class="sr-only">Folder</label>
+        <select id="quickFolderSelect" class="select reader-select-pill">
+          ${folderOptions}
         </select>
         ${entry.location_ref ? `<span class="location-pill">${escapeHtml(entry.location_ref)}</span>` : ''}
       </div>
@@ -571,11 +680,26 @@ function renderReader() {
   `;
 }
 
-function renderCategoryPicker() {
+function renderModalFolderSelect(selectedFolder = '') {
+  const catFolders = state.folders.filter((f) => f.category === state.pickedCategory);
+  const opts = [
+    `<option value="">No folder</option>`,
+    ...catFolders.map(
+      (f) => `<option value="${escapeHtml(f.name)}" ${f.name === selectedFolder ? 'selected' : ''}>${escapeHtml(f.name)}</option>`
+    ),
+    `<option value="__new__">+ Create new folder…</option>`
+  ];
+  els.folderSelect.innerHTML = opts.join('');
+  els.newFolderModalField.hidden = true;
+  els.newFolderModalInput.value = '';
+}
+
+function renderCategoryPicker(selectedFolder = '') {
   els.categoryPicker.innerHTML = CATEGORIES.map((cat) => {
     const picked = state.pickedCategory === cat;
     return `<button type="button" class="cat-choice ${picked ? 'is-picked' : ''}" role="radio" aria-checked="${picked}" data-pick-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
   }).join('');
+  renderModalFolderSelect(selectedFolder);
 }
 
 async function runAiSummarize(force = false) {
@@ -637,11 +761,13 @@ function openEntryDialog(editEntry = null) {
   state.isAutoAiSummary = false;
   setPendingFile(null);
 
+  let initialFolder = '';
   if (editEntry) {
     state.editingId = editEntry.id;
     els.dialogTitle.textContent = 'Edit note';
     els.uploadBlock.hidden = true;
     state.pickedCategory = editEntry.category || 'Experiment';
+    initialFolder = editEntry.folder || '';
     els.titleInput.value = editEntry.title || '';
     els.locationInput.value = editEntry.location_ref || '';
     els.sourceUrlInput.value = editEntry.source_url || '';
@@ -652,9 +778,18 @@ function openEntryDialog(editEntry = null) {
     els.dialogTitle.textContent = 'New note';
     els.uploadBlock.hidden = false;
     state.pickedCategory = state.filters.category || 'Experiment';
+    if (state.filters.folder && state.filters.folder !== '__unfiled__') {
+      if (state.filters.folder.includes('::')) {
+        const [fc, fn] = state.filters.folder.split('::');
+        state.pickedCategory = fc;
+        initialFolder = fn;
+      } else {
+        initialFolder = state.filters.folder;
+      }
+    }
   }
 
-  renderCategoryPicker();
+  renderCategoryPicker(initialFolder);
   els.entryDialog.showModal();
 }
 
@@ -673,7 +808,13 @@ els.categoryPicker.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-pick-cat]');
   if (!btn) return;
   state.pickedCategory = btn.dataset.pickCat;
-  renderCategoryPicker();
+  renderCategoryPicker('');
+});
+
+els.folderSelect.addEventListener('change', () => {
+  const isNew = els.folderSelect.value === '__new__';
+  els.newFolderModalField.hidden = !isNew;
+  if (isNew) els.newFolderModalInput.focus();
 });
 
 els.dropzone.addEventListener('click', (e) => {
@@ -758,6 +899,11 @@ els.entryForm.addEventListener('submit', async (e) => {
   els.saveEntryBtn.disabled = true;
   els.dialogStatus.classList.remove('is-error');
 
+  const chosenFolder =
+    els.folderSelect.value === '__new__'
+      ? els.newFolderModalInput.value.trim()
+      : els.folderSelect.value.trim();
+
   try {
     if (state.editingId) {
       await updateEntry(state.editingId, {
@@ -766,7 +912,8 @@ els.entryForm.addEventListener('submit', async (e) => {
         source_url: els.sourceUrlInput.value.trim(),
         finding: els.findingInput.value.trim(),
         ai_summary: els.aiSummaryInput.value.trim(),
-        category: state.pickedCategory
+        category: state.pickedCategory,
+        folder: chosenFolder
       });
       showToast('Note updated!');
     } else {
@@ -777,7 +924,8 @@ els.entryForm.addEventListener('submit', async (e) => {
           source_url: els.sourceUrlInput.value.trim(),
           finding: els.findingInput.value.trim(),
           ai_summary: els.aiSummaryInput.value.trim(),
-          category: state.pickedCategory
+          category: state.pickedCategory,
+          folder: chosenFolder
         },
         state.pendingFile
       );
@@ -796,12 +944,106 @@ els.entryForm.addEventListener('submit', async (e) => {
   }
 });
 
-// Category Tabs & Search
+// Category Tabs, Folders Inside Categories & Search
 els.categoryTabs.addEventListener('click', (e) => {
   const pill = e.target.closest('[data-cat]');
   if (!pill) return;
   state.filters.category = pill.dataset.cat;
+  state.filters.folder = '';
+  els.inlineFolderForm.hidden = true;
   loadEntries(false);
+});
+
+function openInlineFolderCreator(defaultCategory = '', renameObj = null) {
+  els.inlineFolderForm.hidden = false;
+  if (renameObj) {
+    state.renamingFolderId = renameObj.id;
+    els.inlineFolderCatSelect.hidden = true;
+    els.inlineFolderNameInput.value = renameObj.name;
+    els.inlineFolderNameInput.placeholder = 'Rename folder…';
+    els.inlineFolderSaveBtn.textContent = 'Save name';
+  } else {
+    state.renamingFolderId = null;
+    const cat = defaultCategory || state.filters.category;
+    if (cat) {
+      els.inlineFolderCatSelect.value = cat;
+      els.inlineFolderCatSelect.hidden = true;
+      els.inlineFolderNameInput.placeholder = `New folder in ${cat}…`;
+    } else {
+      els.inlineFolderCatSelect.hidden = false;
+      els.inlineFolderNameInput.placeholder = 'New folder name…';
+    }
+    els.inlineFolderNameInput.value = '';
+    els.inlineFolderSaveBtn.textContent = 'Create';
+  }
+  els.inlineFolderNameInput.focus();
+}
+
+els.folderPills.addEventListener('click', async (e) => {
+  if (e.target.closest('#openNewFolderInlineBtn')) {
+    openInlineFolderCreator(state.filters.category, null);
+    return;
+  }
+
+  const renameBtn = e.target.closest('[data-rename-folder]');
+  if (renameBtn) {
+    openInlineFolderCreator(renameBtn.dataset.folderCat, {
+      id: renameBtn.dataset.renameFolder,
+      category: renameBtn.dataset.folderCat,
+      name: renameBtn.dataset.folderName
+    });
+    return;
+  }
+
+  const delBtn = e.target.closest('[data-delete-folder]');
+  if (delBtn) {
+    await deleteFolder(delBtn.dataset.deleteFolder, delBtn.dataset.folderCat, delBtn.dataset.folderName);
+    state.filters.folder = '';
+    showToast('Folder removed (notes kept safely)');
+    await loadEntries(false);
+    return;
+  }
+
+  const filterBtn = e.target.closest('[data-folder-filter]');
+  if (!filterBtn) return;
+  state.filters.folder = filterBtn.dataset.folderFilter;
+  els.inlineFolderForm.hidden = true;
+  await loadEntries(false);
+});
+
+els.inlineFolderCancelBtn.addEventListener('click', () => {
+  els.inlineFolderForm.hidden = true;
+  state.renamingFolderId = null;
+});
+
+els.inlineFolderForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = els.inlineFolderNameInput.value.trim();
+  if (!name) return;
+
+  try {
+    if (state.renamingFolderId) {
+      const updatedName = await renameFolder(state.renamingFolderId, name);
+      state.filters.folder = state.filters.category ? updatedName : '';
+      showToast(`Renamed folder to "${updatedName}"`);
+    } else {
+      const targetCat = state.filters.category || els.inlineFolderCatSelect.value || 'Experiment';
+      const created = await createFolder(targetCat, name);
+      // If user had just chosen "+ New folder..." on the currently viewed note, also file that note if pending
+      if (state.pendingAssignEntryId) {
+        await updateEntry(state.pendingAssignEntryId, { folder: created.name });
+        state.pendingAssignEntryId = null;
+      }
+      state.filters.folder = state.filters.category ? created.name : `${created.category}::${created.name}`;
+      els.miffySpeech.textContent = `Created "${created.name}" folder inside ${created.category}!`;
+      showToast(`Folder "${created.name}" created in ${created.category}`);
+    }
+    els.inlineFolderForm.hidden = true;
+    state.renamingFolderId = null;
+    await loadEntries(true);
+  } catch (err) {
+    showToast(err.message || 'Could not save folder');
+  }
 });
 
 let searchTimer = null;
@@ -833,11 +1075,25 @@ els.entryList.addEventListener('keydown', (e) => {
 
 // Reader Controls
 els.readerPanel.addEventListener('change', async (e) => {
+  const entry = state.entries.find((i) => i.id === state.selectedId);
+  if (!entry) return;
+
   if (e.target.id === 'quickCategorySelect') {
-    const entry = state.entries.find((i) => i.id === state.selectedId);
-    if (!entry) return;
-    await updateEntry(entry.id, { category: e.target.value });
+    await updateEntry(entry.id, { category: e.target.value, folder: '' });
     showToast(`Moved to ${e.target.value}`);
+    await loadEntries(true);
+    return;
+  }
+
+  if (e.target.id === 'quickFolderSelect') {
+    if (e.target.value === '__new__') {
+      state.pendingAssignEntryId = entry.id;
+      openInlineFolderCreator(entry.category, null);
+      renderReader();
+      return;
+    }
+    await updateEntry(entry.id, { folder: e.target.value });
+    showToast(e.target.value ? `Filed in "${e.target.value}"` : 'Removed from folder');
     await loadEntries(true);
   }
 });

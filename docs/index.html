@@ -29,14 +29,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=miffy4" />
+  <link rel="stylesheet" href="./styles.css?v=miffy5" />
 </head>
 <body>
   <div class="miffy-top-ribbon" aria-hidden="true"></div>
 
   <!-- Hanging Miffy Coffee Beans, Mug & Tulip Charms on the Left -->
   <div class="hanging-coffee-decor" aria-hidden="true">
-    <img src="./hanging-miffy-coffee.png?v=miffy4" alt="" />
+    <img src="./hanging-miffy-coffee.png?v=miffy5" alt="" />
   </div>
 
   <div class="app-shell">
@@ -44,7 +44,7 @@
     <header class="cafe-header">
       <div class="miffy-welcome">
         <button type="button" id="miffyBtn" class="miffy-avatar-btn" title="Say hi to Miffy">
-          <img src="./miffy-coffee.png?v=miffy4" alt="Miffy in her classic blue dress holding a yellow coffee mug" />
+          <img src="./miffy-coffee.png?v=miffy5" alt="Miffy in her classic blue dress holding a yellow coffee mug" />
         </button>
         <div>
           <h1 class="brand-title">miffy study vault</h1>
@@ -174,10 +174,36 @@
           id="searchInput"
           class="search-input"
           type="search"
-          placeholder="Search notes, pages, or titles…"
+          placeholder="Search notes, folders, pages, or titles…"
           autocomplete="off"
         />
       </div>
+    </div>
+
+    <!-- Folders Inside Categories Bar -->
+    <div class="folder-strip" aria-label="Folders inside category">
+      <div id="folderPills" class="folder-pills"></div>
+
+      <!-- Inline Create / Rename Folder Form -->
+      <form id="inlineFolderForm" class="inline-folder-form" hidden>
+        <label for="inlineFolderCatSelect" class="sr-only">Folder category</label>
+        <select id="inlineFolderCatSelect" class="folder-cat-select">
+          <option value="Experiment">Experiment</option>
+          <option value="Material">Material</option>
+          <option value="Literature">Literature</option>
+          <option value="Fun Purpose">Fun Purpose</option>
+        </select>
+        <label for="inlineFolderNameInput" class="sr-only">Folder name</label>
+        <input
+          id="inlineFolderNameInput"
+          class="folder-name-input"
+          type="text"
+          placeholder="New folder name…"
+          maxlength="48"
+        />
+        <button type="submit" id="inlineFolderSaveBtn" class="spark-save-btn">Create</button>
+        <button type="button" id="inlineFolderCancelBtn" class="spark-action-btn">Cancel</button>
+      </form>
     </div>
 
     <!-- Two-Pane Storybook Study Desk -->
@@ -185,7 +211,7 @@
       <section class="list-panel" aria-label="Saved notes">
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <img class="empty-miffy" src="./miffy-coffee.png?v=miffy4" alt="" />
+          <img class="empty-miffy" src="./miffy-coffee.png?v=miffy5" alt="" />
           <h2 class="empty-title">Your desk is nice and clear</h2>
           <p class="empty-copy">Click New note whenever you spot a page or idea worth keeping.</p>
           <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first note</button>
@@ -227,6 +253,17 @@
         <div class="field">
           <span class="field-label">Category</span>
           <div id="categoryPicker" class="cat-picker" role="radiogroup" aria-label="Category"></div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="folderSelect">Folder in this category</label>
+            <select id="folderSelect" class="select"></select>
+          </div>
+          <div class="field" id="newFolderModalField" hidden>
+            <label class="field-label" for="newFolderModalInput">New folder name</label>
+            <input id="newFolderModalInput" class="input" type="text" placeholder="e.g. Mushroom Body or F2 Crosses" maxlength="48" />
+          </div>
         </div>
 
         <div class="field-row">
@@ -282,6 +319,6 @@
     <span id="saveToastText">Saved to Miffy Vault</span>
   </div>
 
-  <script type="module" src="./app.js?v=miffy4"></script>
+  <script type="module" src="./app.js?v=miffy5"></script>
 </body>
 </html>

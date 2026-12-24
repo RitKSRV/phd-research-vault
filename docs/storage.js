@@ -2,11 +2,13 @@
 // Stores research findings plus full binary PDFs, Excel sheets, and images directly in the browser.
 
 const DB_NAME = 'labnote_vault_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_ENTRIES = 'entries';
+const STORE_FOLDERS = 'folders';
 const META_SEEDED_KEY = 'labnote_vault_seeded_v1';
 const META_SCHEMA_V2_KEY = 'labnote_vault_categories_v2';
 const META_SCHEMA_V3_KEY = 'labnote_vault_ai_summary_v3';
+const META_FOLDERS_V1_KEY = 'labnote_vault_folders_v1';
 
 export const CATEGORIES = ['Experiment', 'Material', 'Literature', 'Fun Purpose'];
 
@@ -28,6 +30,9 @@ function openVaultDb() {
       if (!db.objectStoreNames.contains(STORE_ENTRIES)) {
         db.createObjectStore(STORE_ENTRIES, { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains(STORE_FOLDERS)) {
+        db.createObjectStore(STORE_FOLDERS, { keyPath: 'id' });
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error || new Error('Could not open browser database'));
@@ -42,10 +47,10 @@ function txPromise(tx) {
   });
 }
 
-function getAllRecords(db) {
+function getAllRecords(db, storeName = STORE_ENTRIES) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_ENTRIES, 'readonly');
-    const req = tx.objectStore(STORE_ENTRIES).getAll();
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
     req.onsuccess = () => resolve(req.result || []);
     req.onerror = () => reject(req.error);
   });
@@ -310,6 +315,7 @@ function buildSeedSamples() {
         '20-page PDF (focused on Page 19): Details programmable RNA-guided Cas9 germline cleavage in Drosophila via NHEJ and HDR pathways, specifying pre-blastoderm embryo microinjection of 60 nt symmetric-arm ssODN donors (100 ng/uL) recovered at 25 C.',
       topic: 'Embryo Microinjection',
       category: 'Experiment',
+      folder: 'CRISPR Injections',
       pinned: true,
       is_sample: true,
       preview: null,
@@ -333,6 +339,7 @@ function buildSeedSamples() {
         'Protocol reference link covering rapid single-fly genomic DNA preparation and PCR genotyping parameters for screening CRISPR-edited F1 Drosophila progeny.',
       topic: 'Buffer & Reagents',
       category: 'Material',
+      folder: 'Fly Buffers',
       pinned: false,
       is_sample: true,
       preview: null,
@@ -356,6 +363,7 @@ function buildSeedSamples() {
         'Dataset "F2_HDR_Assay" contains 6 rows across 7 columns (Cross_ID, Genotype_Line, Donor_ng_uL, Temp_C, G0_Fertile, HDR_Positive_Pct, Lab_Notes). Key ranges: Donor_ng_uL ranges from 50 to 250; HDR_Positive_Pct ranges from 8.4 to 31.8.',
       topic: 'Dosage & Survival Sheet',
       category: 'Literature',
+      folder: 'HDR Assays',
       pinned: true,
       is_sample: true,
       preview: { sheetName: 'F2_HDR_Assay', rows: SAMPLE_SHEET_ROWS },
@@ -379,6 +387,7 @@ function buildSeedSamples() {
         'Vector figure "PCR_Genotyping_Gel_Fig3B.svg" annotations: Fig 3B Single-Fly Genotyping PCR Gel (2% Agarose, TAE, 110V, 35 min) comparing WT (420 bp), Het Knock-in, Homozygous HDR (618 bp), and lig4[169] HDR lanes.',
       topic: 'Gel Photography',
       category: 'Fun Purpose',
+      folder: '',
       pinned: false,
       is_sample: true,
       preview: null,
@@ -404,9 +413,19 @@ function hydrateRecord(record) {
   return {
     ...record,
     ai_summary: record.ai_summary || '',
+    folder: (record.folder || '').trim(),
     category,
     file_url: fileUrl
   };
+}
+
+function buildSampleFolders() {
+  const now = new Date().toISOString();
+  return [
+    { id: 'sample-folder-crispr', category: 'Experiment', name: 'CRISPR Injections', is_sample: true, created_at: now },
+    { id: 'sample-folder-buffers', category: 'Material', name: 'Fly Buffers', is_sample: true, created_at: now },
+    { id: 'sample-folder-hdr', category: 'Literature', name: 'HDR Assays', is_sample: true, created_at: now }
+  ];
 }
 
 export async function ensureVaultReady() {
@@ -414,28 +433,41 @@ export async function ensureVaultReady() {
   const existing = await getAllRecords(db);
 
   if (existing.length === 0 && !localStorage.getItem(META_SEEDED_KEY)) {
-    const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+    const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
     const store = tx.objectStore(STORE_ENTRIES);
+    const fStore = tx.objectStore(STORE_FOLDERS);
     for (const sample of buildSeedSamples()) {
       store.put(sample);
+    }
+    for (const sf of buildSampleFolders()) {
+      fStore.put(sf);
     }
     await txPromise(tx);
     localStorage.setItem(META_SEEDED_KEY, '1');
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
     localStorage.setItem(META_SCHEMA_V3_KEY, '1');
-  } else if (!localStorage.getItem(META_SCHEMA_V2_KEY) || !localStorage.getItem(META_SCHEMA_V3_KEY)) {
-    // Migrate existing IndexedDB entries to categories + ai_summary
+    localStorage.setItem(META_FOLDERS_V1_KEY, '1');
+  } else if (
+    !localStorage.getItem(META_SCHEMA_V2_KEY) ||
+    !localStorage.getItem(META_SCHEMA_V3_KEY) ||
+    !localStorage.getItem(META_FOLDERS_V1_KEY)
+  ) {
+    // Migrate existing IndexedDB entries to categories + ai_summary + sample folders
     const freshSamplesById = new Map(buildSeedSamples().map((s) => [s.id, s]));
-    const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+    const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
     const store = tx.objectStore(STORE_ENTRIES);
+    const fStore = tx.objectStore(STORE_FOLDERS);
 
+    let hasAnySample = false;
     for (const item of existing) {
       if (item.is_sample && freshSamplesById.has(item.id)) {
+        hasAnySample = true;
         store.put(freshSamplesById.get(item.id));
       } else {
         const migrated = {
           ...item,
           ai_summary: item.ai_summary || '',
+          folder: item.folder || '',
           category: normalizeCategory(item.category, item.status)
         };
         delete migrated.status;
@@ -445,9 +477,15 @@ export async function ensureVaultReady() {
         store.put(migrated);
       }
     }
+    if (hasAnySample && !localStorage.getItem(META_FOLDERS_V1_KEY)) {
+      for (const sf of buildSampleFolders()) {
+        fStore.put(sf);
+      }
+    }
     await txPromise(tx);
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
     localStorage.setItem(META_SCHEMA_V3_KEY, '1');
+    localStorage.setItem(META_FOLDERS_V1_KEY, '1');
   }
 
   db.close();
@@ -456,7 +494,8 @@ export async function ensureVaultReady() {
 export async function queryEntries(filters = {}) {
   await ensureVaultReady();
   const db = await openVaultDb();
-  const rawRows = await getAllRecords(db);
+  const rawRows = await getAllRecords(db, STORE_ENTRIES);
+  const rawFolders = await getAllRecords(db, STORE_FOLDERS);
   db.close();
 
   const allRows = rawRows.map(hydrateRecord);
@@ -465,9 +504,54 @@ export async function queryEntries(filters = {}) {
     return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
   });
 
+  // Merge stored folders + any implicit folders on entries, with counts
+  const folderMap = new Map();
+  for (const f of rawFolders) {
+    const cat = normalizeCategory(f.category);
+    const name = String(f.name || '').trim();
+    if (!name) continue;
+    const key = `${cat}::${name.toLowerCase()}`;
+    folderMap.set(key, {
+      id: f.id,
+      category: cat,
+      name,
+      count: 0,
+      created_at: f.created_at || ''
+    });
+  }
+  for (const r of allRows) {
+    if (!r.folder) continue;
+    const key = `${r.category}::${r.folder.toLowerCase()}`;
+    if (!folderMap.has(key)) {
+      folderMap.set(key, {
+        id: `implicit-${key}`,
+        category: r.category,
+        name: r.folder,
+        count: 1,
+        created_at: r.created_at || ''
+      });
+    } else {
+      folderMap.get(key).count += 1;
+    }
+  }
+
+  const folders = [...folderMap.values()].sort(
+    (a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.name.localeCompare(b.name)
+  );
+
   const q = (filters.q || '').trim().toLowerCase();
   const filtered = allRows.filter((row) => {
     if (filters.category && row.category !== filters.category) return false;
+    if (filters.folder) {
+      if (filters.folder === '__unfiled__') {
+        if (row.folder) return false;
+      } else if (filters.folder.includes('::')) {
+        const [fCat, fName] = filters.folder.split('::');
+        if (row.category !== fCat || row.folder !== fName) return false;
+      } else if (row.folder !== filters.folder) {
+        return false;
+      }
+    }
     if (filters.topic && row.topic !== filters.topic) return false;
     if (filters.source_type && row.source_type !== filters.source_type) return false;
     if (filters.pinned && !row.pinned) return false;
@@ -478,6 +562,7 @@ export async function queryEntries(filters = {}) {
         row.finding,
         row.ai_summary,
         row.category,
+        row.folder,
         row.topic,
         row.file_name,
         row.source_url,
@@ -513,12 +598,105 @@ export async function queryEntries(filters = {}) {
     pinnedCount: allRows.filter((r) => Boolean(r.pinned)).length,
     hasSamples: allRows.some((r) => Boolean(r.is_sample)),
     entries: filtered,
+    folders,
     categoryCounts,
     facets: {
       topics: countMap('topic'),
       sourceTypes: countMap('source_type')
     }
   };
+}
+
+export async function createFolder(category, rawName) {
+  const cat = normalizeCategory(category);
+  const name = String(rawName || '').trim();
+  if (!name) throw new Error('Enter a folder name.');
+
+  const db = await openVaultDb();
+  const existing = await getAllRecords(db, STORE_FOLDERS);
+  const match = existing.find(
+    (f) => normalizeCategory(f.category) === cat && String(f.name || '').trim().toLowerCase() === name.toLowerCase()
+  );
+  if (match) {
+    db.close();
+    return match;
+  }
+
+  const record = {
+    id:
+      typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `folder-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    category: cat,
+    name,
+    is_sample: false,
+    created_at: new Date().toISOString()
+  };
+
+  const tx = db.transaction(STORE_FOLDERS, 'readwrite');
+  tx.objectStore(STORE_FOLDERS).put(record);
+  await txPromise(tx);
+  db.close();
+  return record;
+}
+
+export async function renameFolder(folderId, rawNewName) {
+  const newName = String(rawNewName || '').trim();
+  if (!newName) throw new Error('Folder name cannot be empty.');
+
+  const db = await openVaultDb();
+  const folders = await getAllRecords(db, STORE_FOLDERS);
+  const entries = await getAllRecords(db, STORE_ENTRIES);
+  const target = folders.find((f) => f.id === folderId);
+
+  if (!target) {
+    db.close();
+    throw new Error('Folder not found.');
+  }
+
+  const cat = normalizeCategory(target.category);
+  const oldName = String(target.name || '').trim();
+
+  const tx = db.transaction([STORE_FOLDERS, STORE_ENTRIES], 'readwrite');
+  const fStore = tx.objectStore(STORE_FOLDERS);
+  const eStore = tx.objectStore(STORE_ENTRIES);
+
+  fStore.put({ ...target, name: newName, is_sample: false });
+
+  for (const e of entries) {
+    if (normalizeCategory(e.category, e.status) === cat && String(e.folder || '').trim() === oldName) {
+      eStore.put({ ...e, folder: newName, updated_at: new Date().toISOString() });
+    }
+  }
+
+  await txPromise(tx);
+  db.close();
+  return newName;
+}
+
+export async function deleteFolder(folderId, fallbackCat = '', fallbackName = '') {
+  const db = await openVaultDb();
+  const folders = await getAllRecords(db, STORE_FOLDERS);
+  const entries = await getAllRecords(db, STORE_ENTRIES);
+  const target = folders.find((f) => f.id === folderId);
+
+  const cat = target ? normalizeCategory(target.category) : normalizeCategory(fallbackCat);
+  const oldName = target ? String(target.name || '').trim() : String(fallbackName || '').trim();
+
+  const tx = db.transaction([STORE_FOLDERS, STORE_ENTRIES], 'readwrite');
+  const fStore = tx.objectStore(STORE_FOLDERS);
+  const eStore = tx.objectStore(STORE_ENTRIES);
+
+  if (target) fStore.delete(target.id);
+
+  for (const e of entries) {
+    if (normalizeCategory(e.category, e.status) === cat && String(e.folder || '').trim() === oldName) {
+      eStore.put({ ...e, folder: '', updated_at: new Date().toISOString() });
+    }
+  }
+
+  await txPromise(tx);
+  db.close();
 }
 
 export async function createEntry(input, file = null) {
@@ -567,6 +745,9 @@ export async function createEntry(input, file = null) {
       ? crypto.randomUUID()
       : `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+  const category = normalizeCategory(input.category, input.status);
+  const folderName = (input.folder || '').trim();
+
   const record = {
     id,
     title,
@@ -582,13 +763,18 @@ export async function createEntry(input, file = null) {
     finding: finding || 'Source uploaded for review.',
     ai_summary: (input.ai_summary || '').trim(),
     topic: (input.topic || '').trim(),
-    category: normalizeCategory(input.category, input.status),
+    category,
+    folder: folderName,
     pinned: Boolean(input.pinned),
     is_sample: false,
     preview,
     created_at: now,
     updated_at: now
   };
+
+  if (folderName) {
+    await createFolder(category, folderName);
+  }
 
   const db = await openVaultDb();
   const tx = db.transaction(STORE_ENTRIES, 'readwrite');
@@ -608,6 +794,16 @@ export async function updateEntry(id, patch) {
     throw new Error('Entry not found');
   }
 
+  const prevCat = normalizeCategory(existing.category, existing.status);
+  const nextCat =
+    patch.category !== undefined ? normalizeCategory(patch.category, prevCat) : prevCat;
+  let nextFolder =
+    patch.folder !== undefined
+      ? String(patch.folder).trim()
+      : nextCat !== prevCat
+        ? ''
+        : String(existing.folder || '').trim();
+
   const locationRef = patch.location_ref !== undefined ? String(patch.location_ref).trim() : existing.location_ref;
   const updated = {
     ...existing,
@@ -618,10 +814,8 @@ export async function updateEntry(id, patch) {
     finding: patch.finding !== undefined ? String(patch.finding).trim() : existing.finding,
     ai_summary: patch.ai_summary !== undefined ? String(patch.ai_summary).trim() : (existing.ai_summary || ''),
     topic: patch.topic !== undefined ? String(patch.topic).trim() : existing.topic,
-    category:
-      patch.category !== undefined
-        ? normalizeCategory(patch.category, existing.category)
-        : normalizeCategory(existing.category, existing.status),
+    category: nextCat,
+    folder: nextFolder,
     pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : Boolean(existing.pinned),
     updated_at: new Date().toISOString()
   };
@@ -630,6 +824,10 @@ export async function updateEntry(id, patch) {
   delete updated.usage_note;
   delete updated.experiment;
   delete updated.organism;
+
+  if (nextFolder) {
+    await createFolder(nextCat, nextFolder);
+  }
 
   const tx = db.transaction(STORE_ENTRIES, 'readwrite');
   tx.objectStore(STORE_ENTRIES).put(updated);
@@ -652,11 +850,16 @@ export async function deleteEntry(id) {
 
 export async function clearSampleEntries() {
   const db = await openVaultDb();
-  const all = await getAllRecords(db);
-  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const all = await getAllRecords(db, STORE_ENTRIES);
+  const allFolders = await getAllRecords(db, STORE_FOLDERS);
+  const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
   const store = tx.objectStore(STORE_ENTRIES);
+  const fStore = tx.objectStore(STORE_FOLDERS);
   for (const r of all) {
     if (r.is_sample) store.delete(r.id);
+  }
+  for (const f of allFolders) {
+    if (f.is_sample) fStore.delete(f.id);
   }
   await txPromise(tx);
   db.close();
@@ -664,10 +867,14 @@ export async function clearSampleEntries() {
 
 export async function restoreSampleEntries() {
   const db = await openVaultDb();
-  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
   const store = tx.objectStore(STORE_ENTRIES);
+  const fStore = tx.objectStore(STORE_FOLDERS);
   for (const sample of buildSeedSamples()) {
     store.put(sample);
+  }
+  for (const sf of buildSampleFolders()) {
+    fStore.put(sf);
   }
   await txPromise(tx);
   db.close();
@@ -694,12 +901,13 @@ function dataUrlToBlob(dataUrl, fallbackMime = 'application/octet-stream') {
 
 export async function exportVaultBackupJson() {
   const db = await openVaultDb();
-  const all = await getAllRecords(db);
+  const all = await getAllRecords(db, STORE_ENTRIES);
+  const folders = await getAllRecords(db, STORE_FOLDERS);
   db.close();
 
   const serialized = [];
   for (const r of all) {
-    const copy = { ...r, category: normalizeCategory(r.category, r.status) };
+    const copy = { ...r, category: normalizeCategory(r.category, r.status), folder: r.folder || '' };
     delete copy.status;
     delete copy.usage_note;
     delete copy.experiment;
@@ -713,9 +921,10 @@ export async function exportVaultBackupJson() {
 
   return JSON.stringify(
     {
-      app: 'LabNote Vault',
-      version: 2,
+      app: 'Miffy Study Vault',
+      version: 3,
       exported_at: new Date().toISOString(),
+      folders,
       entries: serialized
     },
     null,
@@ -726,15 +935,22 @@ export async function exportVaultBackupJson() {
 export async function importVaultBackupJson(jsonText) {
   const parsed = JSON.parse(jsonText);
   const list = Array.isArray(parsed?.entries) ? parsed.entries : [];
-  if (!list.length) throw new Error('Backup file contained no entries');
+  const folderList = Array.isArray(parsed?.folders) ? parsed.folders : [];
+  if (!list.length && !folderList.length) throw new Error('Backup file contained no entries');
 
   const db = await openVaultDb();
-  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
   const store = tx.objectStore(STORE_ENTRIES);
+  const fStore = tx.objectStore(STORE_FOLDERS);
+
+  for (const f of folderList) {
+    if (f.id && f.name) fStore.put(f);
+  }
 
   for (const item of list) {
     const copy = {
       ...item,
+      folder: item.folder || '',
       category: normalizeCategory(item.category, item.status)
     };
     delete copy.status;

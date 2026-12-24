@@ -17,6 +17,7 @@ create table if not exists public.research_entries (
   ai_summary text default '',
   topic text default '',
   category text not null default 'Experiment' check (category in ('Experiment', 'Material', 'Literature', 'Fun Purpose')),
+  folder text default '',
   pinned boolean not null default false,
   is_sample boolean not null default false,
   preview_json jsonb,
