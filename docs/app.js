@@ -539,6 +539,21 @@ function renderList() {
 }
 
 function buildPreviewHtml(entry) {
+  if (entry.attachment_missing) {
+    return `
+      <div class="preview-wrap">
+        <div class="note-section">
+          <p class="section-caption">Attachment needs one-time re-upload (${escapeHtml(entry.file_name)})</p>
+          <p class="note-prose">Your browser cleared the temporary blob handle from yesterday. Re-attach this file once to store its raw bytes permanently across refreshes.</p>
+          <div class="header-controls" style="margin-top:0.65rem;">
+            <button type="button" id="reattachFileBtn" class="btn btn-secondary btn-sm">Re-attach ${escapeHtml(entry.file_name)}</button>
+            ${entry.source_url ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(entry.source_url)}" target="_blank" rel="noopener">Open web link</a>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   if (entry.source_type === 'pdf' && entry.file_url) {
     const pageNum = entry.page_number || 1;
     const pdfSrc = `${entry.file_url}#page=${pageNum}&view=FitH`;
@@ -552,6 +567,7 @@ function buildPreviewHtml(entry) {
           </div>
           <div class="header-controls">
             ${entry.source_url ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(entry.source_url)}" target="_blank" rel="noopener">Web link</a>` : ''}
+            <a class="btn btn-ghost btn-sm" href="${escapeHtml(entry.file_url)}" download="${escapeHtml(entry.file_name || 'paper.pdf')}">Download PDF</a>
             <a class="btn btn-secondary btn-sm" href="${escapeHtml(pdfSrc)}" target="_blank" rel="noopener">Open full PDF</a>
           </div>
         </div>
@@ -761,11 +777,21 @@ function openEntryDialog(editEntry = null) {
   state.isAutoAiSummary = false;
   setPendingFile(null);
 
+  const dropTitleEl = els.dropzone.querySelector('.dropzone-title');
   let initialFolder = '';
   if (editEntry) {
     state.editingId = editEntry.id;
     els.dialogTitle.textContent = 'Edit note';
-    els.uploadBlock.hidden = true;
+    els.uploadBlock.hidden = false;
+    if (dropTitleEl) {
+      if (editEntry.attachment_missing && editEntry.file_name) {
+        dropTitleEl.textContent = `Re-attach "${editEntry.file_name}" here (or click to browse)`;
+      } else if (editEntry.file_name) {
+        dropTitleEl.textContent = `Attached: ${editEntry.file_name} (drop a new file only to replace)`;
+      } else {
+        dropTitleEl.textContent = 'Attach a PDF, Excel sheet, or image (or click to browse)';
+      }
+    }
     state.pickedCategory = editEntry.category || 'Experiment';
     initialFolder = editEntry.folder || '';
     els.titleInput.value = editEntry.title || '';
@@ -777,6 +803,9 @@ function openEntryDialog(editEntry = null) {
     state.editingId = null;
     els.dialogTitle.textContent = 'New note';
     els.uploadBlock.hidden = false;
+    if (dropTitleEl) {
+      dropTitleEl.textContent = 'Drop a PDF, Excel sheet, or image here (or click to browse)';
+    }
     state.pickedCategory = state.filters.category || 'Experiment';
     if (state.filters.folder && state.filters.folder !== '__unfiled__') {
       if (state.filters.folder.includes('::')) {
@@ -906,16 +935,20 @@ els.entryForm.addEventListener('submit', async (e) => {
 
   try {
     if (state.editingId) {
-      await updateEntry(state.editingId, {
-        title: els.titleInput.value.trim(),
-        location_ref: els.locationInput.value.trim(),
-        source_url: els.sourceUrlInput.value.trim(),
-        finding: els.findingInput.value.trim(),
-        ai_summary: els.aiSummaryInput.value.trim(),
-        category: state.pickedCategory,
-        folder: chosenFolder
-      });
-      showToast('Note updated!');
+      await updateEntry(
+        state.editingId,
+        {
+          title: els.titleInput.value.trim(),
+          location_ref: els.locationInput.value.trim(),
+          source_url: els.sourceUrlInput.value.trim(),
+          finding: els.findingInput.value.trim(),
+          ai_summary: els.aiSummaryInput.value.trim(),
+          category: state.pickedCategory,
+          folder: chosenFolder
+        },
+        state.pendingFile
+      );
+      showToast(state.pendingFile ? 'Note and document saved permanently!' : 'Note updated!');
     } else {
       const created = await createEntry(
         {
@@ -1102,7 +1135,7 @@ els.readerPanel.addEventListener('click', async (e) => {
   const entry = state.entries.find((i) => i.id === state.selectedId);
   if (!entry) return;
 
-  if (e.target.closest('#editEntryBtn')) {
+  if (e.target.closest('#editEntryBtn') || e.target.closest('#reattachFileBtn')) {
     openEntryDialog(entry);
     return;
   }

@@ -2,13 +2,20 @@
 // Stores research findings plus full binary PDFs, Excel sheets, and images directly in the browser.
 
 const DB_NAME = 'labnote_vault_db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_ENTRIES = 'entries';
 const STORE_FOLDERS = 'folders';
+const STORE_FILES = 'entry_files';
 const META_SEEDED_KEY = 'labnote_vault_seeded_v1';
 const META_SCHEMA_V2_KEY = 'labnote_vault_categories_v2';
 const META_SCHEMA_V3_KEY = 'labnote_vault_ai_summary_v3';
 const META_FOLDERS_V1_KEY = 'labnote_vault_folders_v1';
+const META_BYTE_FILES_V1_KEY = 'labnote_vault_byte_files_v1';
+
+// Request persistent browser storage so the browser never auto-evicts IndexedDB data
+if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+  navigator.storage.persist().catch(() => {});
+}
 
 export const CATEGORIES = ['Experiment', 'Material', 'Literature', 'Fun Purpose'];
 
@@ -32,6 +39,9 @@ function openVaultDb() {
       }
       if (!db.objectStoreNames.contains(STORE_FOLDERS)) {
         db.createObjectStore(STORE_FOLDERS, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORE_FILES)) {
+        db.createObjectStore(STORE_FILES, { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -78,6 +88,25 @@ export function extractPageNumber(locationRef) {
     String(locationRef).match(/(?:page|pg\.?|p\.?)\s*(\d{1,4})/i) ||
     String(locationRef).match(/^(\d{1,4})$/);
   return match ? Number(match[1]) : null;
+}
+
+export function inferMimeType(fileName, providedMime = '') {
+  if (providedMime && providedMime !== 'application/octet-stream') return providedMime;
+  const lower = String(fileName || '').toLowerCase();
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (lower.endsWith('.xls')) return 'application/vnd.ms-excel';
+  if (lower.endsWith('.csv')) return 'text/csv';
+  if (lower.endsWith('.tsv')) return 'text/tab-separated-values';
+  if (lower.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (lower.endsWith('.doc')) return 'application/msword';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
+  if (lower.endsWith('.txt') || lower.endsWith('.md')) return 'text/plain';
+  return providedMime || 'application/octet-stream';
 }
 
 export function detectSourceType(fileName, fileMime, sourceUrl) {
@@ -399,24 +428,68 @@ function buildSeedSamples() {
 
 const activeObjectUrls = new Map();
 
-function hydrateRecord(record) {
-  const category = normalizeCategory(record.category, record.status);
-  let fileUrl = record.static_file_url || '';
-  if (record.file_blob instanceof Blob) {
-    let url = activeObjectUrls.get(record.id);
-    if (!url) {
-      url = URL.createObjectURL(record.file_blob);
-      activeObjectUrls.set(record.id, url);
-    }
-    fileUrl = url;
+function toUint8Bytes(raw) {
+  if (!raw) return null;
+  if (raw instanceof Uint8Array) return raw.byteLength > 0 ? raw : null;
+  if (raw instanceof ArrayBuffer) return raw.byteLength > 0 ? new Uint8Array(raw) : null;
+  if (ArrayBuffer.isView(raw)) {
+    return raw.byteLength > 0 ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength) : null;
   }
-  return {
+  return null;
+}
+
+function getOrCreateObjectUrl(entryId, bytes, mime, versionKey = '') {
+  const cached = activeObjectUrls.get(entryId);
+  if (cached && cached.versionKey === versionKey) {
+    return cached.url;
+  }
+  if (cached?.url) {
+    URL.revokeObjectURL(cached.url);
+  }
+  const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  activeObjectUrls.set(entryId, { url, versionKey });
+  return url;
+}
+
+function hydrateRecord(record, fileMap = new Map()) {
+  const category = normalizeCategory(record.category, record.status);
+  const mime = inferMimeType(record.file_name, record.file_mime);
+  let fileUrl = record.static_file_url || '';
+  let attachmentMissing = false;
+
+  const storedFile = fileMap.get(record.id);
+  const bytes = toUint8Bytes(storedFile?.bytes) || toUint8Bytes(record.file_bytes);
+
+  if (bytes) {
+    const vKey = `${storedFile?.updated_at || record.updated_at || ''}-${bytes.byteLength}`;
+    fileUrl = getOrCreateObjectUrl(record.id, bytes, storedFile?.file_mime || mime, vKey);
+  } else if (record.file_blob instanceof Blob && record.file_blob.size > 0) {
+    const vKey = `legacy-${record.updated_at || ''}-${record.file_blob.size}`;
+    const cached = activeObjectUrls.get(record.id);
+    if (cached && cached.versionKey === vKey) {
+      fileUrl = cached.url;
+    } else {
+      const url = URL.createObjectURL(record.file_blob);
+      activeObjectUrls.set(record.id, { url, versionKey: vKey });
+      fileUrl = url;
+    }
+  } else if (record.file_name && !record.static_file_url) {
+    attachmentMissing = true;
+  }
+
+  const copy = {
     ...record,
+    file_mime: mime,
     ai_summary: record.ai_summary || '',
     folder: (record.folder || '').trim(),
     category,
-    file_url: fileUrl
+    file_url: fileUrl,
+    attachment_missing: attachmentMissing
   };
+  delete copy.file_blob;
+  delete copy.file_bytes;
+  return copy;
 }
 
 function buildSampleFolders() {
@@ -430,7 +503,7 @@ function buildSampleFolders() {
 
 export async function ensureVaultReady() {
   const db = await openVaultDb();
-  const existing = await getAllRecords(db);
+  const existing = await getAllRecords(db, STORE_ENTRIES);
 
   if (existing.length === 0 && !localStorage.getItem(META_SEEDED_KEY)) {
     const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
@@ -447,16 +520,55 @@ export async function ensureVaultReady() {
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
     localStorage.setItem(META_SCHEMA_V3_KEY, '1');
     localStorage.setItem(META_FOLDERS_V1_KEY, '1');
+    localStorage.setItem(META_BYTE_FILES_V1_KEY, '1');
   } else if (
     !localStorage.getItem(META_SCHEMA_V2_KEY) ||
     !localStorage.getItem(META_SCHEMA_V3_KEY) ||
-    !localStorage.getItem(META_FOLDERS_V1_KEY)
+    !localStorage.getItem(META_FOLDERS_V1_KEY) ||
+    !localStorage.getItem(META_BYTE_FILES_V1_KEY)
   ) {
-    // Migrate existing IndexedDB entries to categories + ai_summary + sample folders
+    // Extract any live legacy Blob bytes into Uint8Array BEFORE opening a write transaction
+    // so WebKit/Chromium never corrupts or detaches a Blob handle across transactions!
+    const extractedFiles = [];
+    for (const item of existing) {
+      if (item.file_blob instanceof Blob && item.file_blob.size > 0) {
+        try {
+          const buf = await item.file_blob.arrayBuffer();
+          if (buf.byteLength > 0) {
+            extractedFiles.push({
+              id: item.id,
+              bytes: new Uint8Array(buf),
+              file_name: item.file_name || 'document',
+              file_mime: inferMimeType(item.file_name, item.file_mime || item.file_blob.type),
+              file_size: buf.byteLength,
+              updated_at: item.updated_at || new Date().toISOString()
+            });
+          }
+        } catch {
+          // ignore unreadable legacy blob handle
+        }
+      } else if (toUint8Bytes(item.file_bytes)) {
+        const b = toUint8Bytes(item.file_bytes);
+        extractedFiles.push({
+          id: item.id,
+          bytes: b,
+          file_name: item.file_name || 'document',
+          file_mime: inferMimeType(item.file_name, item.file_mime),
+          file_size: b.byteLength,
+          updated_at: item.updated_at || new Date().toISOString()
+        });
+      }
+    }
+
     const freshSamplesById = new Map(buildSeedSamples().map((s) => [s.id, s]));
-    const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
+    const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS, STORE_FILES], 'readwrite');
     const store = tx.objectStore(STORE_ENTRIES);
     const fStore = tx.objectStore(STORE_FOLDERS);
+    const fileStore = tx.objectStore(STORE_FILES);
+
+    for (const ef of extractedFiles) {
+      fileStore.put(ef);
+    }
 
     let hasAnySample = false;
     for (const item of existing) {
@@ -466,10 +578,13 @@ export async function ensureVaultReady() {
       } else {
         const migrated = {
           ...item,
+          file_mime: inferMimeType(item.file_name, item.file_mime),
           ai_summary: item.ai_summary || '',
           folder: item.folder || '',
           category: normalizeCategory(item.category, item.status)
         };
+        delete migrated.file_blob;
+        delete migrated.file_bytes;
         delete migrated.status;
         delete migrated.usage_note;
         delete migrated.experiment;
@@ -486,6 +601,7 @@ export async function ensureVaultReady() {
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
     localStorage.setItem(META_SCHEMA_V3_KEY, '1');
     localStorage.setItem(META_FOLDERS_V1_KEY, '1');
+    localStorage.setItem(META_BYTE_FILES_V1_KEY, '1');
   }
 
   db.close();
@@ -496,9 +612,11 @@ export async function queryEntries(filters = {}) {
   const db = await openVaultDb();
   const rawRows = await getAllRecords(db, STORE_ENTRIES);
   const rawFolders = await getAllRecords(db, STORE_FOLDERS);
+  const rawFiles = await getAllRecords(db, STORE_FILES);
   db.close();
 
-  const allRows = rawRows.map(hydrateRecord);
+  const fileMap = new Map(rawFiles.map((f) => [f.id, f]));
+  const allRows = rawRows.map((r) => hydrateRecord(r, fileMap));
   allRows.sort((a, b) => {
     if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
     return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
@@ -703,20 +821,21 @@ export async function createEntry(input, file = null) {
   let fileName = '';
   let fileMime = '';
   let fileSize = 0;
-  let fileBlob = null;
+  let fileBytes = null;
   let preview = null;
 
   if (file instanceof File) {
     fileName = file.name;
-    fileMime = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
-    fileSize = file.size;
-    fileBlob = new Blob([await file.arrayBuffer()], { type: fileMime });
+    fileMime = inferMimeType(file.name, file.type);
+    const buf = await file.arrayBuffer();
+    fileBytes = new Uint8Array(buf);
+    fileSize = fileBytes.byteLength;
     preview = await parseSpreadsheetFile(file);
   }
 
   const sourceUrl = (input.source_url || '').trim();
   const finding = (input.finding || '').trim();
-  if (!finding && !fileBlob && !sourceUrl) {
+  if (!finding && !fileBytes && !sourceUrl) {
     throw new Error('Add a file, URL, or note before saving.');
   }
 
@@ -748,6 +867,10 @@ export async function createEntry(input, file = null) {
   const category = normalizeCategory(input.category, input.status);
   const folderName = (input.folder || '').trim();
 
+  if (folderName) {
+    await createFolder(category, folderName);
+  }
+
   const record = {
     id,
     title,
@@ -757,7 +880,6 @@ export async function createEntry(input, file = null) {
     static_file_url: '',
     file_mime: fileMime,
     file_size: fileSize,
-    file_blob: fileBlob,
     location_ref: locationRef,
     page_number: pageNumber,
     finding: finding || 'Source uploaded for review.',
@@ -772,43 +894,97 @@ export async function createEntry(input, file = null) {
     updated_at: now
   };
 
-  if (folderName) {
-    await createFolder(category, folderName);
-  }
+  const fileRecord = fileBytes
+    ? {
+        id,
+        bytes: fileBytes,
+        file_name: fileName,
+        file_mime: fileMime,
+        file_size: fileSize,
+        updated_at: now
+      }
+    : null;
 
   const db = await openVaultDb();
-  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const tx = db.transaction([STORE_ENTRIES, STORE_FILES], 'readwrite');
   tx.objectStore(STORE_ENTRIES).put(record);
+  if (fileRecord) {
+    tx.objectStore(STORE_FILES).put(fileRecord);
+  }
   await txPromise(tx);
   db.close();
 
-  return hydrateRecord(record);
+  const fileMap = new Map();
+  if (fileRecord) fileMap.set(id, fileRecord);
+  return hydrateRecord(record, fileMap);
 }
 
-export async function updateEntry(id, patch) {
-  const db = await openVaultDb();
-  const all = await getAllRecords(db);
+export async function updateEntry(id, patch, newFile = null) {
+  let db = await openVaultDb();
+  const all = await getAllRecords(db, STORE_ENTRIES);
+  const existingFiles = await getAllRecords(db, STORE_FILES);
+  db.close();
+
   const existing = all.find((r) => r.id === id);
   if (!existing) {
-    db.close();
     throw new Error('Entry not found');
   }
 
   const prevCat = normalizeCategory(existing.category, existing.status);
   const nextCat =
     patch.category !== undefined ? normalizeCategory(patch.category, prevCat) : prevCat;
-  let nextFolder =
+  const nextFolder =
     patch.folder !== undefined
       ? String(patch.folder).trim()
       : nextCat !== prevCat
         ? ''
         : String(existing.folder || '').trim();
 
+  if (nextFolder) {
+    await createFolder(nextCat, nextFolder);
+  }
+
+  const now = new Date().toISOString();
+  let fileName = existing.file_name || '';
+  let fileMime = inferMimeType(fileName, existing.file_mime);
+  let fileSize = existing.file_size || 0;
+  let sourceType = existing.source_type;
+  let preview = existing.preview || null;
+  let newFileRecord = null;
+
+  if (newFile instanceof File) {
+    fileName = newFile.name;
+    fileMime = inferMimeType(newFile.name, newFile.type);
+    const buf = await newFile.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    fileSize = bytes.byteLength;
+    preview = await parseSpreadsheetFile(newFile);
+    sourceType = detectSourceType(
+      fileName,
+      fileMime,
+      patch.source_url !== undefined ? patch.source_url : existing.source_url
+    );
+    newFileRecord = {
+      id,
+      bytes,
+      file_name: fileName,
+      file_mime: fileMime,
+      file_size: fileSize,
+      updated_at: now
+    };
+  }
+
   const locationRef = patch.location_ref !== undefined ? String(patch.location_ref).trim() : existing.location_ref;
   const updated = {
     ...existing,
     title: patch.title !== undefined ? String(patch.title).trim() || existing.title : existing.title,
+    source_type: sourceType,
     source_url: patch.source_url !== undefined ? String(patch.source_url).trim() : existing.source_url,
+    file_name: fileName,
+    static_file_url: newFileRecord ? '' : (existing.static_file_url || ''),
+    file_mime: fileMime,
+    file_size: fileSize,
+    preview,
     location_ref: locationRef,
     page_number: extractPageNumber(locationRef),
     finding: patch.finding !== undefined ? String(patch.finding).trim() : existing.finding,
@@ -817,33 +993,40 @@ export async function updateEntry(id, patch) {
     category: nextCat,
     folder: nextFolder,
     pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : Boolean(existing.pinned),
-    updated_at: new Date().toISOString()
+    updated_at: now
   };
 
+  delete updated.file_blob;
+  delete updated.file_bytes;
   delete updated.status;
   delete updated.usage_note;
   delete updated.experiment;
   delete updated.organism;
 
-  if (nextFolder) {
-    await createFolder(nextCat, nextFolder);
-  }
-
-  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  db = await openVaultDb();
+  const tx = db.transaction([STORE_ENTRIES, STORE_FILES], 'readwrite');
   tx.objectStore(STORE_ENTRIES).put(updated);
+  if (newFileRecord) {
+    tx.objectStore(STORE_FILES).put(newFileRecord);
+  }
   await txPromise(tx);
   db.close();
-  return hydrateRecord(updated);
+
+  const fileMap = new Map(existingFiles.map((f) => [f.id, f]));
+  if (newFileRecord) fileMap.set(id, newFileRecord);
+  return hydrateRecord(updated, fileMap);
 }
 
 export async function deleteEntry(id) {
-  if (activeObjectUrls.has(id)) {
-    URL.revokeObjectURL(activeObjectUrls.get(id));
+  const cached = activeObjectUrls.get(id);
+  if (cached?.url) {
+    URL.revokeObjectURL(cached.url);
     activeObjectUrls.delete(id);
   }
   const db = await openVaultDb();
-  const tx = db.transaction(STORE_ENTRIES, 'readwrite');
+  const tx = db.transaction([STORE_ENTRIES, STORE_FILES], 'readwrite');
   tx.objectStore(STORE_ENTRIES).delete(id);
+  tx.objectStore(STORE_FILES).delete(id);
   await txPromise(tx);
   db.close();
 }
@@ -880,31 +1063,33 @@ export async function restoreSampleEntries() {
   db.close();
 }
 
-function blobToDataUrl(blob) {
+function bytesToDataUrl(bytes, mime = 'application/octet-stream') {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = reject;
-    reader.readAsDataURL(blob);
+    reader.readAsDataURL(new Blob([bytes], { type: mime }));
   });
 }
 
-function dataUrlToBlob(dataUrl, fallbackMime = 'application/octet-stream') {
+function dataUrlToUint8(dataUrl, fallbackMime = 'application/octet-stream') {
   const [meta, b64] = String(dataUrl).split(',');
   const mimeMatch = meta.match(/data:([^;]+)/);
   const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
+  return { bytes, mime };
 }
 
 export async function exportVaultBackupJson() {
   const db = await openVaultDb();
   const all = await getAllRecords(db, STORE_ENTRIES);
   const folders = await getAllRecords(db, STORE_FOLDERS);
+  const files = await getAllRecords(db, STORE_FILES);
   db.close();
 
+  const fileMap = new Map(files.map((f) => [f.id, f]));
   const serialized = [];
   for (const r of all) {
     const copy = { ...r, category: normalizeCategory(r.category, r.status), folder: r.folder || '' };
@@ -912,17 +1097,26 @@ export async function exportVaultBackupJson() {
     delete copy.usage_note;
     delete copy.experiment;
     delete copy.organism;
-    if (copy.file_blob instanceof Blob) {
-      copy.file_data_url = await blobToDataUrl(copy.file_blob);
-      delete copy.file_blob;
+
+    const fRec = fileMap.get(r.id);
+    const bytes = toUint8Bytes(fRec?.bytes);
+    if (bytes) {
+      copy.file_data_url = await bytesToDataUrl(bytes, inferMimeType(r.file_name, fRec?.file_mime || r.file_mime));
+    } else if (copy.file_blob instanceof Blob && copy.file_blob.size > 0) {
+      copy.file_data_url = await bytesToDataUrl(
+        new Uint8Array(await copy.file_blob.arrayBuffer()),
+        inferMimeType(r.file_name, copy.file_mime)
+      );
     }
+    delete copy.file_blob;
+    delete copy.file_bytes;
     serialized.push(copy);
   }
 
   return JSON.stringify(
     {
       app: 'Miffy Study Vault',
-      version: 3,
+      version: 4,
       exported_at: new Date().toISOString(),
       folders,
       entries: serialized
@@ -939,9 +1133,10 @@ export async function importVaultBackupJson(jsonText) {
   if (!list.length && !folderList.length) throw new Error('Backup file contained no entries');
 
   const db = await openVaultDb();
-  const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
+  const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS, STORE_FILES], 'readwrite');
   const store = tx.objectStore(STORE_ENTRIES);
   const fStore = tx.objectStore(STORE_FOLDERS);
+  const fileStore = tx.objectStore(STORE_FILES);
 
   for (const f of folderList) {
     if (f.id && f.name) fStore.put(f);
@@ -957,8 +1152,21 @@ export async function importVaultBackupJson(jsonText) {
     delete copy.usage_note;
     delete copy.experiment;
     delete copy.organism;
-    if (copy.file_data_url) {
-      copy.file_blob = dataUrlToBlob(copy.file_data_url, copy.file_mime);
+    delete copy.file_blob;
+    delete copy.file_bytes;
+
+    if (copy.file_data_url && copy.id) {
+      const { bytes, mime } = dataUrlToUint8(copy.file_data_url, inferMimeType(copy.file_name, copy.file_mime));
+      fileStore.put({
+        id: copy.id,
+        bytes,
+        file_name: copy.file_name || 'document',
+        file_mime: mime,
+        file_size: bytes.byteLength,
+        updated_at: copy.updated_at || new Date().toISOString()
+      });
+      copy.file_mime = mime;
+      copy.file_size = bytes.byteLength;
       delete copy.file_data_url;
     }
     if (copy.id && copy.title) {
