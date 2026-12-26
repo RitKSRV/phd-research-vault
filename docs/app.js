@@ -1,6 +1,7 @@
 import {
   CATEGORIES,
   queryEntries,
+  resolveEntryFileUrl,
   createEntry,
   updateEntry,
   deleteEntry,
@@ -10,7 +11,12 @@ import {
   clearSampleEntries,
   restoreSampleEntries,
   exportVaultBackupJson,
-  importVaultBackupJson
+  importVaultBackupJson,
+  getLocalStorageHealth,
+  isLocalFolderSyncSupported,
+  connectLocalBackupFolder,
+  reauthorizeLocalBackupFolder,
+  disconnectLocalBackupFolder
 } from './storage.js';
 import {
   generateAiFileSummary,
@@ -88,6 +94,11 @@ const els = {
   saveNeuroToVaultBtn: document.getElementById('saveNeuroToVaultBtn'),
   optionsMenuBtn: document.getElementById('optionsMenuBtn'),
   optionsMenu: document.getElementById('optionsMenu'),
+  storageHealthTitle: document.getElementById('storageHealthTitle'),
+  storageHealthMeta: document.getElementById('storageHealthMeta'),
+  linkLocalFolderBtn: document.getElementById('linkLocalFolderBtn'),
+  unlinkLocalFolderBtn: document.getElementById('unlinkLocalFolderBtn'),
+  privateModeBanner: document.getElementById('privateModeBanner'),
   exportBackupBtn: document.getElementById('exportBackupBtn'),
   importBackupBtn: document.getElementById('importBackupBtn'),
   importBackupInput: document.getElementById('importBackupInput'),
@@ -248,7 +259,7 @@ function renderTimerUi() {
     els.coffeeTimerBtn.classList.remove('is-paused');
     els.timerStateIcon.innerHTML = PAUSE_ICON_SVG;
     els.coffeeTimerLabel.textContent = `${formatted} Pause`;
-    document.title = `${formatted} • miffy study vault`;
+    document.title = `${formatted} | miffy study vault`;
   } else if (state.timerSeconds < fullSeconds && state.timerSeconds > 0) {
     els.coffeeTimerBtn.classList.remove('is-brewing');
     els.coffeeTimerBtn.classList.add('is-paused');
@@ -408,7 +419,8 @@ async function loadEntries(preserveSelection = true) {
   renderCategoryTabs();
   renderFolderBar();
   renderList();
-  renderReader();
+  await renderReader();
+  refreshStorageHealthUi();
 }
 
 function renderCategoryTabs() {
@@ -544,12 +556,20 @@ function buildPreviewHtml(entry) {
       <div class="preview-wrap">
         <div class="note-section">
           <p class="section-caption">Attachment needs one-time re-upload (${escapeHtml(entry.file_name)})</p>
-          <p class="note-prose">Your browser cleared the temporary blob handle from yesterday. Re-attach this file once to store its raw bytes permanently across refreshes.</p>
-          <div class="header-controls" style="margin-top:0.65rem;">
+          <p class="note-prose">Your browser cleared the old temporary handle before local byte storage was enabled. Re-attach this file once to store its raw bytes permanently across every refresh.</p>
+          <div class="header-controls reattach-actions">
             <button type="button" id="reattachFileBtn" class="btn btn-secondary btn-sm">Re-attach ${escapeHtml(entry.file_name)}</button>
             ${entry.source_url ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(entry.source_url)}" target="_blank" rel="noopener">Open web link</a>` : ''}
           </div>
         </div>
+      </div>
+    `;
+  }
+
+  if (entry.is_loading_file) {
+    return `
+      <div class="preview-wrap">
+        <p class="section-caption">Opening saved local file (${escapeHtml(entry.file_name)})…</p>
       </div>
     `;
   }
@@ -583,7 +603,7 @@ function buildPreviewHtml(entry) {
       return `
         <div class="preview-wrap">
           <div class="preview-controls">
-            <span class="section-caption" style="margin:0;">${escapeHtml(entry.preview.sheetName || 'Sheet 1')}${highlightRow ? ` (Row ${highlightRow} highlighted)` : ''}</span>
+            <span class="section-caption preview-caption-inline">${escapeHtml(entry.preview.sheetName || 'Sheet 1')}${highlightRow ? ` (Row ${highlightRow} highlighted)` : ''}</span>
             ${entry.file_url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(entry.file_url)}" download="${escapeHtml(entry.file_name || 'sheet.xlsx')}">Download sheet</a>` : ''}
           </div>
           <div class="sheet-table-wrap">
@@ -619,7 +639,7 @@ function buildPreviewHtml(entry) {
     return `
       <div class="preview-wrap">
         <div class="preview-controls">
-          <span class="section-caption" style="margin:0;">${escapeHtml(entry.file_name)}</span>
+          <span class="section-caption preview-caption-inline">${escapeHtml(entry.file_name)}</span>
           <a class="btn btn-secondary btn-sm" href="${escapeHtml(entry.file_url)}" target="_blank" rel="noopener">Open full size</a>
         </div>
         <div class="figure-stage">
@@ -641,13 +661,9 @@ function buildPreviewHtml(entry) {
   return `<div class="preview-wrap"><div class="header-controls">${links.join('')}</div></div>`;
 }
 
-function renderReader() {
-  const entry = state.entries.find((e) => e.id === state.selectedId);
-  if (!entry) {
-    els.readerPanel.innerHTML = `<div class="reader-empty">Pick any note card on the left to read your takeaway and flip through the paper.</div>`;
-    return;
-  }
+let readerRenderSeq = 0;
 
+function paintReaderDom(entry) {
   const catFolders = state.folders.filter((f) => f.category === entry.category);
   const folderOptions = [
     `<option value="" ${!entry.folder ? 'selected' : ''}>No folder</option>`,
@@ -694,6 +710,31 @@ function renderReader() {
 
     ${buildPreviewHtml(entry)}
   `;
+}
+
+async function renderReader() {
+  const seq = ++readerRenderSeq;
+  const entry = state.entries.find((e) => e.id === state.selectedId);
+  if (!entry) {
+    els.readerPanel.innerHTML = `<div class="reader-empty">Pick any note card on the left to read your takeaway and flip through the paper.</div>`;
+    return;
+  }
+
+  if (!entry.file_url && entry.has_stored_binary) {
+    entry.is_loading_file = true;
+    paintReaderDom(entry);
+    const resolvedUrl = await resolveEntryFileUrl(entry);
+    entry.is_loading_file = false;
+    if (resolvedUrl) {
+      entry.file_url = resolvedUrl;
+      entry.attachment_missing = false;
+    } else {
+      entry.attachment_missing = true;
+    }
+    if (seq !== readerRenderSeq || state.selectedId !== entry.id) return;
+  }
+
+  paintReaderDom(entry);
 }
 
 function renderModalFolderSelect(selectedFolder = '') {
@@ -1160,13 +1201,91 @@ els.readerPanel.addEventListener('click', async (e) => {
   }
 });
 
-// Quiet Options Popover
+// Quiet Options Popover & Concrete Local Storage Controls
+let currentFolderSyncState = { linked: false, name: '', granted: false };
+
+async function refreshStorageHealthUi() {
+  try {
+    const health = await getLocalStorageHealth();
+    currentFolderSyncState = health.folderSync || { linked: false, name: '', granted: false };
+
+    if (els.privateModeBanner) {
+      els.privateModeBanner.hidden = !health.likelyPrivateWindow;
+    }
+
+    const engineLabel = health.opfsActive ? 'IndexedDB + OPFS disk mirror' : 'IndexedDB raw byte store';
+    const sizeText = health.usageBytes > 0 ? `, ${formatBytes(health.usageBytes)} stored` : '';
+
+    if (els.storageHealthTitle) {
+      els.storageHealthTitle.textContent = health.persisted
+        ? '100% local storage (eviction-locked)'
+        : '100% local browser storage active';
+    }
+    if (els.storageHealthMeta) {
+      const folderPart =
+        currentFolderSyncState.linked && currentFolderSyncState.granted
+          ? ` + "${currentFolderSyncState.name}" folder`
+          : '';
+      els.storageHealthMeta.textContent = `${engineLabel}${folderPart}${sizeText}`;
+    }
+
+    if (els.linkLocalFolderBtn && els.unlinkLocalFolderBtn) {
+      if (!isLocalFolderSyncSupported()) {
+        els.linkLocalFolderBtn.hidden = true;
+        els.unlinkLocalFolderBtn.hidden = true;
+      } else {
+        els.linkLocalFolderBtn.hidden = false;
+        if (!currentFolderSyncState.linked) {
+          els.linkLocalFolderBtn.textContent = 'Link local folder on computer';
+          els.unlinkLocalFolderBtn.hidden = true;
+        } else if (currentFolderSyncState.granted) {
+          els.linkLocalFolderBtn.textContent = `Change linked folder (${currentFolderSyncState.name})`;
+          els.unlinkLocalFolderBtn.hidden = false;
+        } else {
+          els.linkLocalFolderBtn.textContent = `Resume sync to "${currentFolderSyncState.name}"`;
+          els.unlinkLocalFolderBtn.hidden = false;
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
 els.optionsMenuBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   const open = els.optionsMenu.hidden;
   els.optionsMenu.hidden = !open;
   els.optionsMenuBtn.setAttribute('aria-expanded', String(open));
-  if (open) els.geminiKeyInput.value = getSavedGeminiKey();
+  if (open) {
+    els.geminiKeyInput.value = getSavedGeminiKey();
+    refreshStorageHealthUi();
+  }
+});
+
+els.linkLocalFolderBtn?.addEventListener('click', async () => {
+  try {
+    let status;
+    if (currentFolderSyncState.linked && !currentFolderSyncState.granted) {
+      status = await reauthorizeLocalBackupFolder();
+    } else {
+      status = await connectLocalBackupFolder();
+    }
+    await loadEntries(true);
+    els.optionsMenu.hidden = true;
+    els.optionsMenuBtn.setAttribute('aria-expanded', 'false');
+    showToast(`Auto-mirroring files to "${status.name}"`);
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      showToast(err.message || 'Could not link folder');
+    }
+  }
+});
+
+els.unlinkLocalFolderBtn?.addEventListener('click', async () => {
+  await disconnectLocalBackupFolder();
+  await refreshStorageHealthUi();
+  showToast('Disconnected computer folder (browser vault kept)');
 });
 
 document.addEventListener('click', (e) => {

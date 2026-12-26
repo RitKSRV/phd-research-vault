@@ -664,7 +664,7 @@ textarea {
   position: absolute;
   top: calc(100% + 0.5rem);
   right: 0;
-  width: 285px;
+  width: 300px;
   background-color: var(--bg-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-menu);
@@ -676,6 +676,46 @@ textarea {
 }
 
 .options-menu[hidden] {
+  display: none;
+}
+
+.storage-health-box {
+  padding: 0.55rem 0.68rem;
+  margin: 0 0.15rem 0.15rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-soft-tint);
+}
+
+.storage-health-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--theme-accent);
+}
+
+.storage-health-meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  line-height: 1.38;
+}
+
+.private-mode-banner {
+  margin-bottom: 1.05rem;
+  padding: 0.75rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-ink);
+  background-color: var(--bg-danger-soft);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.84375rem;
+  font-weight: 700;
+}
+
+.private-mode-banner[hidden] {
   display: none;
 }
 
@@ -1378,6 +1418,18 @@ textarea {
 
 .selected-file-pill[hidden] {
   display: none;
+}
+
+.clear-file-btn {
+  padding: 0.1rem 0.42rem;
+}
+
+.preview-caption-inline {
+  margin: 0;
+}
+
+.reattach-actions {
+  margin-top: 0.65rem;
 }
 
 .cat-picker {

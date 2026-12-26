@@ -1,21 +1,26 @@
-// Offline Browser Storage Engine (IndexedDB) for GitHub Pages & Local Static Use
-// Stores research findings plus full binary PDFs, Excel sheets, and images directly in the browser.
+// Concrete 100% Local Browser Storage Engine for Miffy Study Vault
+// Layer 1: IndexedDB (entries, folders, and lazy per-entry Uint8Array binary files — never fragile Blobs)
+// Layer 2: OPFS (Origin Private File System, navigator.storage.getDirectory()) redundant binary + metadata disk mirror
+// Layer 3: localStorage metadata mirror + optional File System Access API local computer folder auto-backup
 
 const DB_NAME = 'labnote_vault_db';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const STORE_ENTRIES = 'entries';
 const STORE_FOLDERS = 'folders';
 const STORE_FILES = 'entry_files';
+const STORE_CONFIG = 'vault_config';
+
 const META_SEEDED_KEY = 'labnote_vault_seeded_v1';
 const META_SCHEMA_V2_KEY = 'labnote_vault_categories_v2';
 const META_SCHEMA_V3_KEY = 'labnote_vault_ai_summary_v3';
 const META_FOLDERS_V1_KEY = 'labnote_vault_folders_v1';
 const META_BYTE_FILES_V1_KEY = 'labnote_vault_byte_files_v1';
+const META_OPFS_MIRROR_V4_KEY = 'miffy_vault_opfs_mirror_v4';
+const LOCAL_META_MIRROR_KEY = 'miffy_vault_local_meta_mirror_v1';
 
-// Request persistent browser storage so the browser never auto-evicts IndexedDB data
-if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
-  navigator.storage.persist().catch(() => {});
-}
+const OPFS_DIR_NAME = 'miffy_vault_files';
+const OPFS_META_FILE = 'miffy_vault_meta.json';
+const CONFIG_LOCAL_DIR_HANDLE = 'local_backup_dir_handle';
 
 export const CATEGORIES = ['Experiment', 'Material', 'Literature', 'Fun Purpose'];
 
@@ -28,6 +33,19 @@ const SAMPLE_SHEET_ROWS = [
   ['F2-05', 'lig4[169] NHEJ-def', 100, 25, 35, 31.8, 'lig4 background boosted knock-in nearly 1.4x'],
   ['F2-06', 'nos-Cas9 (attP2)', 100, 25, 47, 19.6, 'Clean single-band PCR products in F1']
 ];
+
+// Request browser persistent storage lock immediately
+async function requestPersistentLock() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      return await navigator.storage.persist();
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+requestPersistentLock();
 
 function openVaultDb() {
   return new Promise((resolve, reject) => {
@@ -43,9 +61,12 @@ function openVaultDb() {
       if (!db.objectStoreNames.contains(STORE_FILES)) {
         db.createObjectStore(STORE_FILES, { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains(STORE_CONFIG)) {
+        db.createObjectStore(STORE_CONFIG, { keyPath: 'key' });
+      }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('Could not open browser database'));
+    req.onerror = () => reject(req.error || new Error('Could not open local browser database'));
   });
 }
 
@@ -66,6 +87,431 @@ function getAllRecords(db, storeName = STORE_ENTRIES) {
   });
 }
 
+function getAllStoreKeys(db, storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    if (typeof store.getAllKeys === 'function') {
+      const req = store.getAllKeys();
+      req.onsuccess = () => resolve(new Set(req.result || []));
+      req.onerror = () => reject(req.error);
+    } else {
+      const req = store.getAll();
+      req.onsuccess = () => resolve(new Set((req.result || []).map((r) => r.id)));
+      req.onerror = () => reject(req.error);
+    }
+  });
+}
+
+function getOneRecord(db, storeName, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ---------------- OPFS (Origin Private File System) Redundant Disk Mirror ----------------
+async function getOpfsRoot() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
+      return await navigator.storage.getDirectory();
+    }
+  } catch {
+    // OPFS unavailable in this context
+  }
+  return null;
+}
+
+async function getOpfsFilesDir(create = true) {
+  const root = await getOpfsRoot();
+  if (!root) return null;
+  try {
+    return await root.getDirectoryHandle(OPFS_DIR_NAME, { create });
+  } catch {
+    return null;
+  }
+}
+
+async function writeOpfsFileBytes(entryId, uint8Bytes) {
+  if (!entryId || !uint8Bytes || !uint8Bytes.byteLength) return false;
+  const dir = await getOpfsFilesDir(true);
+  if (!dir) return false;
+  try {
+    const fh = await dir.getFileHandle(`${entryId}.bin`, { create: true });
+    if (typeof fh.createWritable === 'function') {
+      const writable = await fh.createWritable();
+      await writable.write(uint8Bytes);
+      await writable.close();
+      return true;
+    }
+  } catch {
+    // ignore if browser restricts createWritable on main thread
+  }
+  return false;
+}
+
+async function readOpfsFileBytes(entryId) {
+  if (!entryId) return null;
+  const dir = await getOpfsFilesDir(false);
+  if (!dir) return null;
+  try {
+    const fh = await dir.getFileHandle(`${entryId}.bin`, { create: false });
+    const file = await fh.getFile();
+    if (file.size > 0) {
+      return new Uint8Array(await file.arrayBuffer());
+    }
+  } catch {
+    // not found
+  }
+  return null;
+}
+
+async function deleteOpfsFileBytes(entryId) {
+  const dir = await getOpfsFilesDir(false);
+  if (!dir || !entryId) return;
+  try {
+    await dir.removeEntry(`${entryId}.bin`);
+  } catch {
+    // ignore if absent
+  }
+}
+
+async function listOpfsFileIds() {
+  const ids = new Set();
+  const dir = await getOpfsFilesDir(false);
+  if (!dir || typeof dir.keys !== 'function') return ids;
+  try {
+    for await (const name of dir.keys()) {
+      if (name.endsWith('.bin')) {
+        ids.add(name.slice(0, -4));
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return ids;
+}
+
+async function writeMetadataMirrors(entries, folders) {
+  const cleanEntries = entries.map((e) => {
+    const copy = { ...e };
+    delete copy.file_blob;
+    delete copy.file_bytes;
+    delete copy.file_url;
+    return copy;
+  });
+  const payload = JSON.stringify({
+    version: 4,
+    mirrored_at: new Date().toISOString(),
+    folders,
+    entries: cleanEntries
+  });
+
+  try {
+    localStorage.setItem(LOCAL_META_MIRROR_KEY, payload);
+  } catch {
+    // ignore if over localStorage quota
+  }
+
+  const root = await getOpfsRoot();
+  if (root) {
+    try {
+      const fh = await root.getFileHandle(OPFS_META_FILE, { create: true });
+      if (typeof fh.createWritable === 'function') {
+        const writable = await fh.createWritable();
+        await writable.write(payload);
+        await writable.close();
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function readMetadataMirror() {
+  const root = await getOpfsRoot();
+  if (root) {
+    try {
+      const fh = await root.getFileHandle(OPFS_META_FILE, { create: false });
+      const file = await fh.getFile();
+      if (file.size > 0) {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed?.entries) && parsed.entries.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // fall through to localStorage mirror
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(LOCAL_META_MIRROR_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed?.entries) && parsed.entries.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+// ---------------- Optional Local Computer Folder Auto-Sync (File System Access API) ----------------
+export function isLocalFolderSyncSupported() {
+  return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+}
+
+async function getSavedLocalDirHandle() {
+  try {
+    const db = await openVaultDb();
+    const rec = await getOneRecord(db, STORE_CONFIG, CONFIG_LOCAL_DIR_HANDLE);
+    db.close();
+    return rec?.handle || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getLocalFolderSyncStatus() {
+  const handle = await getSavedLocalDirHandle();
+  if (!handle) return { linked: false, name: '', granted: false };
+  try {
+    const perm = typeof handle.queryPermission === 'function' ? await handle.queryPermission({ mode: 'readwrite' }) : 'granted';
+    return { linked: true, name: handle.name || 'Local Folder', granted: perm === 'granted' };
+  } catch {
+    return { linked: true, name: handle.name || 'Local Folder', granted: false };
+  }
+}
+
+export async function connectLocalBackupFolder() {
+  if (!isLocalFolderSyncSupported()) {
+    throw new Error('Direct folder sync requires Chrome, Edge, Brave, or Arc. Use Export backup in Safari/Firefox.');
+  }
+  const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+  const db = await openVaultDb();
+  const tx = db.transaction(STORE_CONFIG, 'readwrite');
+  tx.objectStore(STORE_CONFIG).put({ key: CONFIG_LOCAL_DIR_HANDLE, handle: dirHandle });
+  await txPromise(tx);
+  db.close();
+
+  await restoreMissingFromLocalFolder(dirHandle);
+  await syncToLinkedLocalFolder(null, true);
+  return { linked: true, name: dirHandle.name, granted: true };
+}
+
+export async function reauthorizeLocalBackupFolder() {
+  const dirHandle = await getSavedLocalDirHandle();
+  if (!dirHandle) {
+    return connectLocalBackupFolder();
+  }
+  if (typeof dirHandle.requestPermission === 'function') {
+    const perm = await dirHandle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      throw new Error('Folder permission was not granted.');
+    }
+  }
+  await restoreMissingFromLocalFolder(dirHandle);
+  await syncToLinkedLocalFolder(null, true);
+  return { linked: true, name: dirHandle.name || 'Local Folder', granted: true };
+}
+
+export async function disconnectLocalBackupFolder() {
+  const db = await openVaultDb();
+  const tx = db.transaction(STORE_CONFIG, 'readwrite');
+  tx.objectStore(STORE_CONFIG).delete(CONFIG_LOCAL_DIR_HANDLE);
+  await txPromise(tx);
+  db.close();
+}
+
+function buildLocalAttachmentFilename(id, fileName) {
+  return `${String(id).slice(0, 8)}-${String(fileName || 'document').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+}
+
+async function restoreMissingFromLocalFolder(dirHandle) {
+  if (!dirHandle) return 0;
+  try {
+    const metaFh = await dirHandle.getFileHandle('miffy-vault-notes-index.json', { create: false });
+    const metaFile = await metaFh.getFile();
+    if (!metaFile.size) return 0;
+    const parsed = JSON.parse(await metaFile.text());
+    const incomingEntries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+    const incomingFolders = Array.isArray(parsed?.folders) ? parsed.folders : [];
+    if (!incomingEntries.length && !incomingFolders.length) return 0;
+
+    let attachDir = null;
+    try {
+      attachDir = await dirHandle.getDirectoryHandle('attachments', { create: false });
+    } catch {
+      attachDir = null;
+    }
+
+    const db = await openVaultDb();
+    const existingIds = await getAllStoreKeys(db, STORE_ENTRIES);
+    const existingFileIds = await getAllStoreKeys(db, STORE_FILES);
+    const existingFolderIds = await getAllStoreKeys(db, STORE_FOLDERS);
+
+    const entriesToPut = [];
+    const foldersToPut = [];
+    const filesToPut = [];
+
+    for (const f of incomingFolders) {
+      if (f?.id && f?.name && !existingFolderIds.has(f.id)) {
+        foldersToPut.push(f);
+      }
+    }
+
+    for (const e of incomingEntries) {
+      if (!e?.id || !e?.title) continue;
+      if (!existingIds.has(e.id)) {
+        entriesToPut.push(e);
+      }
+      if (attachDir && e.file_name && !e.static_file_url && !existingFileIds.has(e.id)) {
+        try {
+          const safeName = buildLocalAttachmentFilename(e.id, e.file_name);
+          const fh = await attachDir.getFileHandle(safeName, { create: false });
+          const diskFile = await fh.getFile();
+          if (diskFile.size > 0) {
+            const bytes = new Uint8Array(await diskFile.arrayBuffer());
+            filesToPut.push({
+              id: e.id,
+              bytes,
+              file_name: e.file_name,
+              file_mime: inferMimeType(e.file_name, e.file_mime || diskFile.type),
+              file_size: bytes.byteLength,
+              updated_at: e.updated_at || new Date().toISOString()
+            });
+          }
+        } catch {
+          // attachment file not in folder
+        }
+      }
+    }
+
+    if (entriesToPut.length || foldersToPut.length || filesToPut.length) {
+      const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS, STORE_FILES], 'readwrite');
+      const eStore = tx.objectStore(STORE_ENTRIES);
+      const fStore = tx.objectStore(STORE_FOLDERS);
+      const fileStore = tx.objectStore(STORE_FILES);
+      for (const f of foldersToPut) fStore.put(f);
+      for (const e of entriesToPut) eStore.put(e);
+      for (const fr of filesToPut) fileStore.put(fr);
+      await txPromise(tx);
+    }
+    db.close();
+
+    for (const fr of filesToPut) {
+      await writeOpfsFileBytes(fr.id, fr.bytes);
+    }
+    return entriesToPut.length + filesToPut.length;
+  } catch {
+    return 0;
+  }
+}
+
+async function syncToLinkedLocalFolder(singleFileToWrite = null, syncAllAttachments = false) {
+  const dirHandle = await getSavedLocalDirHandle();
+  if (!dirHandle) return false;
+  try {
+    if (typeof dirHandle.queryPermission === 'function') {
+      const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') return false;
+    }
+
+    if (singleFileToWrite?.bytes && singleFileToWrite?.fileName) {
+      const attachDir = await dirHandle.getDirectoryHandle('attachments', { create: true });
+      const safeName = buildLocalAttachmentFilename(singleFileToWrite.id, singleFileToWrite.fileName);
+      const fh = await attachDir.getFileHandle(safeName, { create: true });
+      const w = await fh.createWritable();
+      await w.write(singleFileToWrite.bytes);
+      await w.close();
+    }
+
+    const db = await openVaultDb();
+    const entries = await getAllRecords(db, STORE_ENTRIES);
+    const folders = await getAllRecords(db, STORE_FOLDERS);
+
+    if (syncAllAttachments) {
+      const attachDir = await dirHandle.getDirectoryHandle('attachments', { create: true });
+      for (const e of entries) {
+        if (!e.file_name || e.static_file_url) continue;
+        const fRec = await getOneRecord(db, STORE_FILES, e.id);
+        let bytes = toUint8Bytes(fRec?.bytes);
+        if (!bytes) bytes = await readOpfsFileBytes(e.id);
+        if (bytes) {
+          const safeName = buildLocalAttachmentFilename(e.id, e.file_name);
+          const fh = await attachDir.getFileHandle(safeName, { create: true });
+          const w = await fh.createWritable();
+          await w.write(bytes);
+          await w.close();
+        }
+      }
+    }
+    db.close();
+
+    const metaFh = await dirHandle.getFileHandle('miffy-vault-notes-index.json', { create: true });
+    const mw = await metaFh.createWritable();
+    await mw.write(
+      JSON.stringify(
+        {
+          app: 'Miffy Study Vault (Local Folder Mirror)',
+          updated_at: new Date().toISOString(),
+          folders,
+          entries
+        },
+        null,
+        2
+      )
+    );
+    await mw.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getLocalStorageHealth() {
+  let persisted = false;
+  let usageBytes = 0;
+  let quotaBytes = 0;
+  let opfsActive = false;
+
+  try {
+    if (navigator.storage?.persisted) {
+      persisted = await navigator.storage.persisted();
+      if (!persisted && navigator.storage?.persist) {
+        persisted = await navigator.storage.persist();
+      }
+    }
+    if (navigator.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      usageBytes = est.usage || 0;
+      quotaBytes = est.quota || 0;
+    }
+    const root = await getOpfsRoot();
+    opfsActive = Boolean(root);
+  } catch {
+    // ignore
+  }
+
+  const likelyPrivateWindow = quotaBytes > 0 && quotaBytes < 140 * 1024 * 1024;
+  const folderSync = await getLocalFolderSyncStatus();
+
+  return {
+    persisted,
+    opfsActive,
+    usageBytes,
+    quotaBytes,
+    likelyPrivateWindow,
+    folderSync
+  };
+}
+
+// ---------------- Helpers & Parsers ----------------
 export function normalizeCategory(rawCategory, legacyStatus) {
   if (CATEGORIES.includes(rawCategory)) return rawCategory;
   if (CATEGORIES.includes(legacyStatus)) return legacyStatus;
@@ -225,11 +671,7 @@ export async function unzipEntriesInBrowser(
     const localOffset = view.getUint32(cdOffset + 42, true);
     const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
 
-    if (
-      filterFn(name) &&
-      localOffset + 30 <= bytes.length &&
-      view.getUint32(localOffset, true) === 0x04034b50
-    ) {
+    if (filterFn(name) && localOffset + 30 <= bytes.length && view.getUint32(localOffset, true) === 0x04034b50) {
       const lNameLen = view.getUint16(localOffset + 26, true);
       const lExtraLen = view.getUint16(localOffset + 28, true);
       const dataStart = localOffset + 30 + lNameLen + lExtraLen;
@@ -426,6 +868,15 @@ function buildSeedSamples() {
   ];
 }
 
+function buildSampleFolders() {
+  const now = new Date().toISOString();
+  return [
+    { id: 'sample-folder-crispr', category: 'Experiment', name: 'CRISPR Injections', is_sample: true, created_at: now },
+    { id: 'sample-folder-buffers', category: 'Material', name: 'Fly Buffers', is_sample: true, created_at: now },
+    { id: 'sample-folder-hdr', category: 'Literature', name: 'HDR Assays', is_sample: true, created_at: now }
+  ];
+}
+
 const activeObjectUrls = new Map();
 
 function toUint8Bytes(raw) {
@@ -452,31 +903,13 @@ function getOrCreateObjectUrl(entryId, bytes, mime, versionKey = '') {
   return url;
 }
 
-function hydrateRecord(record, fileMap = new Map()) {
+function hydrateMetadataOnly(record, availableFileIds = new Set()) {
   const category = normalizeCategory(record.category, record.status);
   const mime = inferMimeType(record.file_name, record.file_mime);
-  let fileUrl = record.static_file_url || '';
-  let attachmentMissing = false;
-
-  const storedFile = fileMap.get(record.id);
-  const bytes = toUint8Bytes(storedFile?.bytes) || toUint8Bytes(record.file_bytes);
-
-  if (bytes) {
-    const vKey = `${storedFile?.updated_at || record.updated_at || ''}-${bytes.byteLength}`;
-    fileUrl = getOrCreateObjectUrl(record.id, bytes, storedFile?.file_mime || mime, vKey);
-  } else if (record.file_blob instanceof Blob && record.file_blob.size > 0) {
-    const vKey = `legacy-${record.updated_at || ''}-${record.file_blob.size}`;
-    const cached = activeObjectUrls.get(record.id);
-    if (cached && cached.versionKey === vKey) {
-      fileUrl = cached.url;
-    } else {
-      const url = URL.createObjectURL(record.file_blob);
-      activeObjectUrls.set(record.id, { url, versionKey: vKey });
-      fileUrl = url;
-    }
-  } else if (record.file_name && !record.static_file_url) {
-    attachmentMissing = true;
-  }
+  const hasStoredBinary = availableFileIds.has(record.id);
+  const cachedUrl = activeObjectUrls.get(record.id)?.url || '';
+  const fileUrl = record.static_file_url || cachedUrl;
+  const attachmentMissing = Boolean(record.file_name && !record.static_file_url && !hasStoredBinary && !cachedUrl);
 
   const copy = {
     ...record,
@@ -484,6 +917,7 @@ function hydrateRecord(record, fileMap = new Map()) {
     ai_summary: record.ai_summary || '',
     folder: (record.folder || '').trim(),
     category,
+    has_stored_binary: hasStoredBinary,
     file_url: fileUrl,
     attachment_missing: attachmentMissing
   };
@@ -492,43 +926,94 @@ function hydrateRecord(record, fileMap = new Map()) {
   return copy;
 }
 
-function buildSampleFolders() {
-  const now = new Date().toISOString();
-  return [
-    { id: 'sample-folder-crispr', category: 'Experiment', name: 'CRISPR Injections', is_sample: true, created_at: now },
-    { id: 'sample-folder-buffers', category: 'Material', name: 'Fly Buffers', is_sample: true, created_at: now },
-    { id: 'sample-folder-hdr', category: 'Literature', name: 'HDR Assays', is_sample: true, created_at: now }
-  ];
+// On-demand lazy binary file loader (checks memory cache -> IndexedDB entry_files -> OPFS disk mirror, and self-heals!)
+export async function resolveEntryFileUrl(entry) {
+  if (!entry) return '';
+  if (entry.static_file_url) return entry.static_file_url;
+
+  const mime = inferMimeType(entry.file_name, entry.file_mime);
+
+  // 1. Check IndexedDB entry_files
+  const db = await openVaultDb();
+  const fileRec = await getOneRecord(db, STORE_FILES, entry.id);
+  db.close();
+
+  let bytes = toUint8Bytes(fileRec?.bytes);
+  if (bytes) {
+    const vKey = `${fileRec.updated_at || entry.updated_at || ''}-${bytes.byteLength}`;
+    // Background mirror to OPFS if not mirrored yet
+    readOpfsFileBytes(entry.id).then((opfsBytes) => {
+      if (!opfsBytes) writeOpfsFileBytes(entry.id, bytes);
+    });
+    return getOrCreateObjectUrl(entry.id, bytes, fileRec.file_mime || mime, vKey);
+  }
+
+  // 2. Self-heal from OPFS (Origin Private File System) disk mirror if IndexedDB missed it!
+  const opfsBytes = await readOpfsFileBytes(entry.id);
+  if (opfsBytes && opfsBytes.byteLength > 0) {
+    const now = entry.updated_at || new Date().toISOString();
+    const healDb = await openVaultDb();
+    const tx = healDb.transaction(STORE_FILES, 'readwrite');
+    tx.objectStore(STORE_FILES).put({
+      id: entry.id,
+      bytes: opfsBytes,
+      file_name: entry.file_name || 'document',
+      file_mime: mime,
+      file_size: opfsBytes.byteLength,
+      updated_at: now
+    });
+    await txPromise(tx).catch(() => {});
+    healDb.close();
+    return getOrCreateObjectUrl(entry.id, opfsBytes, mime, `${now}-${opfsBytes.byteLength}`);
+  }
+
+  return '';
 }
 
 export async function ensureVaultReady() {
   const db = await openVaultDb();
-  const existing = await getAllRecords(db, STORE_ENTRIES);
+  let existing = await getAllRecords(db, STORE_ENTRIES);
+
+  // Self-heal metadata from OPFS / localStorage mirror if IndexedDB entries were ever unexpectedly empty
+  if (existing.length === 0 && localStorage.getItem(META_SEEDED_KEY)) {
+    const mirror = await readMetadataMirror();
+    if (mirror && Array.isArray(mirror.entries) && mirror.entries.length > 0) {
+      const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
+      const eStore = tx.objectStore(STORE_ENTRIES);
+      const fStore = tx.objectStore(STORE_FOLDERS);
+      for (const e of mirror.entries) {
+        if (e.id && e.title) eStore.put(e);
+      }
+      for (const f of mirror.folders || []) {
+        if (f.id && f.name) fStore.put(f);
+      }
+      await txPromise(tx);
+      existing = await getAllRecords(db, STORE_ENTRIES);
+    }
+  }
 
   if (existing.length === 0 && !localStorage.getItem(META_SEEDED_KEY)) {
+    const samples = buildSeedSamples();
+    const sampleFolders = buildSampleFolders();
     const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS], 'readwrite');
     const store = tx.objectStore(STORE_ENTRIES);
     const fStore = tx.objectStore(STORE_FOLDERS);
-    for (const sample of buildSeedSamples()) {
-      store.put(sample);
-    }
-    for (const sf of buildSampleFolders()) {
-      fStore.put(sf);
-    }
+    for (const sample of samples) store.put(sample);
+    for (const sf of sampleFolders) fStore.put(sf);
     await txPromise(tx);
     localStorage.setItem(META_SEEDED_KEY, '1');
     localStorage.setItem(META_SCHEMA_V2_KEY, '1');
     localStorage.setItem(META_SCHEMA_V3_KEY, '1');
     localStorage.setItem(META_FOLDERS_V1_KEY, '1');
     localStorage.setItem(META_BYTE_FILES_V1_KEY, '1');
+    localStorage.setItem(META_OPFS_MIRROR_V4_KEY, '1');
+    await writeMetadataMirrors(samples, sampleFolders);
   } else if (
     !localStorage.getItem(META_SCHEMA_V2_KEY) ||
     !localStorage.getItem(META_SCHEMA_V3_KEY) ||
     !localStorage.getItem(META_FOLDERS_V1_KEY) ||
     !localStorage.getItem(META_BYTE_FILES_V1_KEY)
   ) {
-    // Extract any live legacy Blob bytes into Uint8Array BEFORE opening a write transaction
-    // so WebKit/Chromium never corrupts or detaches a Blob handle across transactions!
     const extractedFiles = [];
     for (const item of existing) {
       if (item.file_blob instanceof Blob && item.file_blob.size > 0) {
@@ -545,7 +1030,7 @@ export async function ensureVaultReady() {
             });
           }
         } catch {
-          // ignore unreadable legacy blob handle
+          // ignore unreadable legacy blob
         }
       } else if (toUint8Bytes(item.file_bytes)) {
         const b = toUint8Bytes(item.file_bytes);
@@ -558,6 +1043,10 @@ export async function ensureVaultReady() {
           updated_at: item.updated_at || new Date().toISOString()
         });
       }
+    }
+
+    for (const ef of extractedFiles) {
+      await writeOpfsFileBytes(ef.id, ef.bytes);
     }
 
     const freshSamplesById = new Map(buildSeedSamples().map((s) => [s.id, s]));
@@ -604,7 +1093,34 @@ export async function ensureVaultReady() {
     localStorage.setItem(META_BYTE_FILES_V1_KEY, '1');
   }
 
+  // One-time v4 OPFS backfill for any files uploaded prior to OPFS dual-mirroring
+  if (!localStorage.getItem(META_OPFS_MIRROR_V4_KEY)) {
+    const idbKeys = await getAllStoreKeys(db, STORE_FILES);
+    const opfsKeys = await listOpfsFileIds();
+    for (const key of idbKeys) {
+      if (!opfsKeys.has(key)) {
+        const rec = await getOneRecord(db, STORE_FILES, key);
+        const bytes = toUint8Bytes(rec?.bytes);
+        if (bytes) {
+          await writeOpfsFileBytes(key, bytes);
+        }
+      }
+    }
+    const latestEntries = await getAllRecords(db, STORE_ENTRIES);
+    const latestFolders = await getAllRecords(db, STORE_FOLDERS);
+    await writeMetadataMirrors(latestEntries, latestFolders);
+    localStorage.setItem(META_OPFS_MIRROR_V4_KEY, '1');
+  }
+
   db.close();
+}
+
+async function refreshMirrorsFromDb() {
+  const db = await openVaultDb();
+  const entries = await getAllRecords(db, STORE_ENTRIES);
+  const folders = await getAllRecords(db, STORE_FOLDERS);
+  db.close();
+  await writeMetadataMirrors(entries, folders);
 }
 
 export async function queryEntries(filters = {}) {
@@ -612,17 +1128,18 @@ export async function queryEntries(filters = {}) {
   const db = await openVaultDb();
   const rawRows = await getAllRecords(db, STORE_ENTRIES);
   const rawFolders = await getAllRecords(db, STORE_FOLDERS);
-  const rawFiles = await getAllRecords(db, STORE_FILES);
+  const idbFileKeys = await getAllStoreKeys(db, STORE_FILES);
   db.close();
 
-  const fileMap = new Map(rawFiles.map((f) => [f.id, f]));
-  const allRows = rawRows.map((r) => hydrateRecord(r, fileMap));
+  const opfsFileKeys = await listOpfsFileIds();
+  const availableFileIds = new Set([...idbFileKeys, ...opfsFileKeys]);
+
+  const allRows = rawRows.map((r) => hydrateMetadataOnly(r, availableFileIds));
   allRows.sort((a, b) => {
     if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
     return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
   });
 
-  // Merge stored folders + any implicit folders on entries, with counts
   const folderMap = new Map();
   for (const f of rawFolders) {
     const cat = normalizeCategory(f.category);
@@ -755,6 +1272,8 @@ export async function createFolder(category, rawName) {
   tx.objectStore(STORE_FOLDERS).put(record);
   await txPromise(tx);
   db.close();
+  await refreshMirrorsFromDb();
+  await syncToLinkedLocalFolder();
   return record;
 }
 
@@ -789,6 +1308,8 @@ export async function renameFolder(folderId, rawNewName) {
 
   await txPromise(tx);
   db.close();
+  await refreshMirrorsFromDb();
+  await syncToLinkedLocalFolder();
   return newName;
 }
 
@@ -815,6 +1336,8 @@ export async function deleteFolder(folderId, fallbackCat = '', fallbackName = ''
 
   await txPromise(tx);
   db.close();
+  await refreshMirrorsFromDb();
+  await syncToLinkedLocalFolder();
 }
 
 export async function createEntry(input, file = null) {
@@ -905,6 +1428,7 @@ export async function createEntry(input, file = null) {
       }
     : null;
 
+  // 1. Write to IndexedDB (entries + entry_files)
   const db = await openVaultDb();
   const tx = db.transaction([STORE_ENTRIES, STORE_FILES], 'readwrite');
   tx.objectStore(STORE_ENTRIES).put(record);
@@ -912,18 +1436,39 @@ export async function createEntry(input, file = null) {
     tx.objectStore(STORE_FILES).put(fileRecord);
   }
   await txPromise(tx);
+
+  // Verify binary read-back from IndexedDB immediately
+  let verifiedBytes = null;
+  if (fileRecord) {
+    const readBack = await getOneRecord(db, STORE_FILES, id);
+    verifiedBytes = toUint8Bytes(readBack?.bytes);
+  }
   db.close();
 
-  const fileMap = new Map();
-  if (fileRecord) fileMap.set(id, fileRecord);
-  return hydrateRecord(record, fileMap);
+  // 2. Write redundant binary copy to OPFS (Origin Private File System)
+  if (fileBytes) {
+    await writeOpfsFileBytes(id, fileBytes);
+    if (!verifiedBytes) verifiedBytes = await readOpfsFileBytes(id);
+    if (!verifiedBytes) {
+      throw new Error('Browser blocked local file storage. Check that you are not in Private/Incognito mode.');
+    }
+    getOrCreateObjectUrl(id, verifiedBytes, fileMime, `${now}-${verifiedBytes.byteLength}`);
+  }
+
+  // 3. Update OPFS + localStorage metadata mirrors & optional local computer folder
+  await refreshMirrorsFromDb();
+  await syncToLinkedLocalFolder(fileBytes ? { id, fileName, bytes: fileBytes } : null);
+
+  return hydrateMetadataOnly(record, new Set(fileBytes ? [id] : []));
 }
 
 export async function updateEntry(id, patch, newFile = null) {
   let db = await openVaultDb();
   const all = await getAllRecords(db, STORE_ENTRIES);
-  const existingFiles = await getAllRecords(db, STORE_FILES);
+  const idbKeys = await getAllStoreKeys(db, STORE_FILES);
   db.close();
+  const opfsKeys = await listOpfsFileIds();
+  const existingKeys = new Set([...idbKeys, ...opfsKeys]);
 
   const existing = all.find((r) => r.id === id);
   if (!existing) {
@@ -931,8 +1476,7 @@ export async function updateEntry(id, patch, newFile = null) {
   }
 
   const prevCat = normalizeCategory(existing.category, existing.status);
-  const nextCat =
-    patch.category !== undefined ? normalizeCategory(patch.category, prevCat) : prevCat;
+  const nextCat = patch.category !== undefined ? normalizeCategory(patch.category, prevCat) : prevCat;
   const nextFolder =
     patch.folder !== undefined
       ? String(patch.folder).trim()
@@ -1012,9 +1556,18 @@ export async function updateEntry(id, patch, newFile = null) {
   await txPromise(tx);
   db.close();
 
-  const fileMap = new Map(existingFiles.map((f) => [f.id, f]));
-  if (newFileRecord) fileMap.set(id, newFileRecord);
-  return hydrateRecord(updated, fileMap);
+  if (newFileRecord) {
+    await writeOpfsFileBytes(id, newFileRecord.bytes);
+    getOrCreateObjectUrl(id, newFileRecord.bytes, fileMime, `${now}-${newFileRecord.bytes.byteLength}`);
+    existingKeys.add(id);
+  }
+
+  await refreshMirrorsFromDb();
+  await syncToLinkedLocalFolder(
+    newFileRecord ? { id, fileName: newFileRecord.file_name, bytes: newFileRecord.bytes } : null
+  );
+
+  return hydrateMetadataOnly(updated, existingKeys);
 }
 
 export async function deleteEntry(id) {
@@ -1029,6 +1582,10 @@ export async function deleteEntry(id) {
   tx.objectStore(STORE_FILES).delete(id);
   await txPromise(tx);
   db.close();
+
+  await deleteOpfsFileBytes(id);
+  await refreshMirrorsFromDb();
+  await syncToLinkedLocalFolder();
 }
 
 export async function clearSampleEntries() {
@@ -1046,6 +1603,7 @@ export async function clearSampleEntries() {
   }
   await txPromise(tx);
   db.close();
+  await refreshMirrorsFromDb();
 }
 
 export async function restoreSampleEntries() {
@@ -1061,6 +1619,7 @@ export async function restoreSampleEntries() {
   }
   await txPromise(tx);
   db.close();
+  await refreshMirrorsFromDb();
 }
 
 function bytesToDataUrl(bytes, mime = 'application/octet-stream') {
@@ -1086,10 +1645,7 @@ export async function exportVaultBackupJson() {
   const db = await openVaultDb();
   const all = await getAllRecords(db, STORE_ENTRIES);
   const folders = await getAllRecords(db, STORE_FOLDERS);
-  const files = await getAllRecords(db, STORE_FILES);
-  db.close();
 
-  const fileMap = new Map(files.map((f) => [f.id, f]));
   const serialized = [];
   for (const r of all) {
     const copy = { ...r, category: normalizeCategory(r.category, r.status), folder: r.folder || '' };
@@ -1098,20 +1654,19 @@ export async function exportVaultBackupJson() {
     delete copy.experiment;
     delete copy.organism;
 
-    const fRec = fileMap.get(r.id);
-    const bytes = toUint8Bytes(fRec?.bytes);
+    const fRec = await getOneRecord(db, STORE_FILES, r.id);
+    let bytes = toUint8Bytes(fRec?.bytes);
+    if (!bytes && r.file_name && !r.static_file_url) {
+      bytes = await readOpfsFileBytes(r.id);
+    }
     if (bytes) {
       copy.file_data_url = await bytesToDataUrl(bytes, inferMimeType(r.file_name, fRec?.file_mime || r.file_mime));
-    } else if (copy.file_blob instanceof Blob && copy.file_blob.size > 0) {
-      copy.file_data_url = await bytesToDataUrl(
-        new Uint8Array(await copy.file_blob.arrayBuffer()),
-        inferMimeType(r.file_name, copy.file_mime)
-      );
     }
     delete copy.file_blob;
     delete copy.file_bytes;
     serialized.push(copy);
   }
+  db.close();
 
   return JSON.stringify(
     {
@@ -1132,6 +1687,7 @@ export async function importVaultBackupJson(jsonText) {
   const folderList = Array.isArray(parsed?.folders) ? parsed.folders : [];
   if (!list.length && !folderList.length) throw new Error('Backup file contained no entries');
 
+  const opfsWrites = [];
   const db = await openVaultDb();
   const tx = db.transaction([STORE_ENTRIES, STORE_FOLDERS, STORE_FILES], 'readwrite');
   const store = tx.objectStore(STORE_ENTRIES);
@@ -1165,6 +1721,7 @@ export async function importVaultBackupJson(jsonText) {
         file_size: bytes.byteLength,
         updated_at: copy.updated_at || new Date().toISOString()
       });
+      opfsWrites.push({ id: copy.id, bytes });
       copy.file_mime = mime;
       copy.file_size = bytes.byteLength;
       delete copy.file_data_url;
@@ -1175,5 +1732,10 @@ export async function importVaultBackupJson(jsonText) {
   }
   await txPromise(tx);
   db.close();
+
+  for (const w of opfsWrites) {
+    await writeOpfsFileBytes(w.id, w.bytes);
+  }
+  await refreshMirrorsFromDb();
   return list.length;
 }

@@ -29,14 +29,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=miffy6" />
+  <link rel="stylesheet" href="./styles.css?v=miffy7" />
 </head>
 <body>
   <div class="miffy-top-ribbon" aria-hidden="true"></div>
 
   <!-- Hanging Miffy Coffee Beans, Mug & Tulip Charms on the Left -->
   <div class="hanging-coffee-decor" aria-hidden="true">
-    <img src="./hanging-miffy-coffee.png?v=miffy6" alt="" />
+    <img src="./hanging-miffy-coffee.png?v=miffy7" alt="" />
   </div>
 
   <div class="app-shell">
@@ -44,7 +44,7 @@
     <header class="cafe-header">
       <div class="miffy-welcome">
         <button type="button" id="miffyBtn" class="miffy-avatar-btn" title="Say hi to Miffy">
-          <img src="./miffy-coffee.png?v=miffy6" alt="Miffy in her classic blue dress holding a yellow coffee mug" />
+          <img src="./miffy-coffee.png?v=miffy7" alt="Miffy in her classic blue dress holding a yellow coffee mug" />
         </button>
         <div>
           <h1 class="brand-title">miffy study vault</h1>
@@ -88,7 +88,13 @@
 
         <!-- Quiet Popover Menu -->
         <div id="optionsMenu" class="options-menu" hidden>
-          <div class="menu-section-label">Notebook data</div>
+          <div class="menu-section-label">Local browser storage</div>
+          <div class="storage-health-box">
+            <p id="storageHealthTitle" class="storage-health-title">100% local vault active</p>
+            <p id="storageHealthMeta" class="storage-health-meta">IndexedDB + OPFS dual browser storage</p>
+          </div>
+          <button type="button" id="linkLocalFolderBtn" class="menu-item" hidden>Link folder on computer</button>
+          <button type="button" id="unlinkLocalFolderBtn" class="menu-item" hidden>Disconnect linked folder</button>
           <button type="button" id="exportBackupBtn" class="menu-item">Export backup (.json)</button>
           <button type="button" id="importBackupBtn" class="menu-item">Import backup</button>
           <button type="button" id="toggleSamplesBtn" class="menu-item">Clear sample entries</button>
@@ -110,6 +116,10 @@
         </div>
       </div>
     </header>
+
+    <div id="privateModeBanner" class="private-mode-banner" role="alert" hidden>
+      <span>Private or Incognito tab detected: browsers clear local files when private windows close. Use a regular browser window so your PDFs and notes stay forever.</span>
+    </div>
 
     <!-- Cozy Affirmation Box + Live Drosophila Neurological Research Highlights -->
     <section class="daily-spark-grid" aria-label="Daily affirmation and Drosophila neuroscience highlights">
@@ -211,7 +221,7 @@
       <section class="list-panel" aria-label="Saved notes">
         <ul id="entryList" class="entry-list"></ul>
         <div id="emptyState" class="empty-state" hidden>
-          <img class="empty-miffy" src="./miffy-coffee.png?v=miffy6" alt="" />
+          <img class="empty-miffy" src="./miffy-coffee.png?v=miffy7" alt="" />
           <h2 class="empty-title">Your desk is nice and clear</h2>
           <p class="empty-copy">Click New note whenever you spot a page or idea worth keeping.</p>
           <button type="button" id="emptyNewBtn" class="btn btn-secondary btn-sm">Add first note</button>
@@ -237,10 +247,10 @@
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF, Excel, Word, or image">
             <input id="fileInput" type="file" hidden accept=".pdf,.xlsx,.xls,.csv,.tsv,.png,.jpg,.jpeg,.webp,.gif,.svg,.txt,.doc,.docx" />
             <span class="dropzone-title">Drop a PDF, Excel sheet, or image here (or click to browse)</span>
-            <p class="dropzone-hint">You can also paste a screenshot with Cmd+V</p>
+            <p class="dropzone-hint">Saved directly inside your browser across refreshes. Paste screenshots with Cmd+V.</p>
             <div id="selectedFilePill" class="selected-file-pill" hidden>
               <span id="selectedFileName"></span>
-              <button type="button" id="clearFileBtn" class="btn btn-ghost btn-sm" style="padding:0.1rem 0.4rem;">×</button>
+              <button type="button" id="clearFileBtn" class="btn btn-ghost btn-sm clear-file-btn" aria-label="Clear selected file">×</button>
             </div>
           </div>
         </div>
@@ -319,6 +329,6 @@
     <span id="saveToastText">Saved to Miffy Vault</span>
   </div>
 
-  <script type="module" src="./app.js?v=miffy6"></script>
+  <script type="module" src="./app.js?v=miffy7"></script>
 </body>
 </html>
